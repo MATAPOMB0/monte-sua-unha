@@ -5,7 +5,7 @@ window.SALAO = {
   nome: "Studio de Unhas",
   slogan: "Monte sua unha antes de chegar",
   // WhatsApp do salão: DDI + DDD + número, só números (ex.: 5511987654321)
-  whatsapp: "5511999999999",
+  whatsapp: "5569992013177",
   moeda: "R$",
 
   // Preço base (R$) e tempo (minutos) de cada técnica
