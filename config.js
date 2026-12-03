@@ -4,6 +4,7 @@
 window.SALAO = {
   nome: "Magia das Unhas",
   slogan: "Monte sua unha antes de chegar",
+  cidade: "Buritis-RO",
   // WhatsApp do salão: DDI + DDD + número, só números (ex.: 5511987654321)
   whatsapp: "5569992013177",
   moeda: "R$",
@@ -12,7 +13,7 @@ window.SALAO = {
   agenda: {
     // link da planilha do salão (Apps Script). Vazio = MODO TESTE (reservas ficam só no aparelho)
     url: "https://script.google.com/macros/s/AKfycbwAdjQey6vnqFcb6TOsrGeTUEKqVsFQxdA7SGDlWO9nGaDUOBwI4HYbrwelSPIuX5HVDQ/exec",
-    sinalPercentual: 30,       // % do valor cobrado como sinal para garantir o horário
+    sinalPercentual: 33,       // % do valor cobrado como sinal para garantir o horário
     minutosParaPagar: 30,      // tempo que o horário fica guardado esperando o sinal
     diasAFrente: 30,           // até quantos dias à frente a cliente pode agendar
     intervalo: 30,             // de quantos em quantos minutos aparecem os horários

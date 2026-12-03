@@ -643,6 +643,7 @@
   function render() {
     salvar();
     app.classList.remove("tela-entra"); void app.offsetWidth; app.classList.add("tela-entra");
+    document.body.dataset.tela = ["quiz", "montador", "minhamao"].includes(st.tela) ? st.tela : "inicio";
     if (st.tela === "quiz") renderQuiz();
     else if (st.tela === "montador") renderMontador();
     else if (st.tela === "minhamao") renderMinhaMao();
@@ -650,20 +651,85 @@
   }
 
   function renderInicio() {
+    const comAgenda = agendaLigada();
+    const sinal = comAgenda ? AGD.cfg.sinalPercentual : 0;
+    // serviços e valores vindos do config.js
+    const precoTec = id => (CFG.tecnicas[id] || {}).preco || 0;
+    const tempoTec = id => (CFG.tecnicas[id] || {}).tempo || 0;
+    const sv = CFG.servicos || {};
+    const menor = Math.min(...TECNICAS.map(t => precoTec(t.id)));
+    const manut = sv.manutencao ? Math.min(...TECNICAS.filter(t => t.alonga).map(t => precoTec(t.id) * sv.manutencao.fator + sv.manutencao.add)) : 0;
+    const remo = sv.remocao ? sv.remocao.add : 0;
+    const linhasServ = TECNICAS.map(t => {
+      const par = (t.nome.match(/\((.*)\)/) || [])[1];
+      return { nome: t.alonga ? "Alongamento em " + (CURTO[t.id] || t.nome).toLowerCase() : t.nome.replace(/\s*\(.*\)/, ""),
+        desc: par ? par[0].toUpperCase() + par.slice(1) : (t.alonga ? "Alongamento" : "Na unha natural"), preco: precoTec(t.id), tempo: tempoTec(t.id) };
+    });
+    if (manut > 0) linhasServ.push({ nome: "Manutenção", desc: "A cada 21 dias", preco: manut, tempo: 0 });
+    if (remo > 0) linhasServ.push({ nome: "Remoção", desc: "Somada ao serviço novo", preco: remo, mais: true, tempo: sv.remocao.tAdd || 0 });
+    const amostra = ["#f3d6cf", "#e6a1a8", "#b3141f", "#5a0f24", "#c9a24a"];
+    const ICO = {
+      mao: '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L3.6 14.6a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>',
+      cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+      cor: '<svg viewBox="0 0 24 24"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6 0 2.6-2.1 4.2-4.6 4.2h-1.6a1.6 1.6 0 0 0-1.2 2.7 1.6 1.6 0 0 1-1.1 2.7c-4.7 0-8.5-3.8-8.5-8.6S7.3 3.5 12 3.5z"/><circle cx="8" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/></svg>',
+      zap: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 1.8 1.7 3.8 4 4.8l1.2-1.1 1.8.8c-.2 1.2-1 1.8-2.1 1.8C10.6 15.8 8 13 8 10c0-1 .6-1.8 1.7-2l.8 1.8z"/></svg>'
+    };
+    const zapLink = CFG.whatsapp ? `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("Olá! Vim pelo app " + CFG.nome + " e tenho uma dúvida.")}` : "";
     app.innerHTML = `
-      <section class="hero">
-        <div class="hero-mao">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#fbf6f3", leve: true })}</div>
-        <h1>Monte a sua unha<br>antes de chegar</h1>
-        <p class="sub">Escolha formato, cor e decoração e mande pronto para o salão. Leva 2 minutinhos.</p>
+      <section class="h-hero">
+        <div class="h-texto">
+          <span class="h-selo"><i></i>${comAgenda ? "Agenda aberta" : "Monte e mande para o salão"}${CFG.cidade ? " · " + CFG.cidade : ""}</span>
+          <h1 class="h-titulo">Monte a sua unha <em>antes de chegar.</em></h1>
+          <p class="h-sub">Escolha formato, cor e decoração, veja na hora como fica na mão${comAgenda ? " e já garanta o seu horário" : " e mande pronto para o salão"}.</p>
+          <div class="h-botoes">
+            <button class="btn h-btn" data-go="montador">Montar minha unha <span aria-hidden="true">→</span></button>
+            <button class="btn sec h-btn" data-go="quiz">Me ajuda a escolher</button>
+          </div>
+          <ul class="h-fatos">
+            <li><b>2 min</b><span>para montar</span></li>
+            ${comAgenda ? `<li><b>${sinal}%</b><span>de sinal no Pix</span></li>` : ""}
+            <li><b>${dinheiro(menor)}</b><span>a partir de</span></li>
+          </ul>
+        </div>
+        <div class="h-foto">
+          <div class="h-arco">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#efe2dc", leve: true })}</div>
+          <div class="h-flut h-f1"><span class="h-bolinhas">${amostra.map(c => `<i style="background:${c}"></i>`).join("")}</span><small>Mais de 30 cores</small></div>
+          <div class="h-flut h-f2"><b>${TECNICAS.map(t => CURTO[t.id] || t.nome).join(" · ")}</b><small>feito por ${CFG.nome}</small></div>
+        </div>
       </section>
-      <div class="escolhas">
-        <button class="escolha" data-go="quiz"><span class="ico">💡</span><div><b>Não sei o que quero</b><span>Responda 5 perguntas e eu indico a técnica e o formato ideais para você</span></div></button>
-        <button class="escolha" data-go="montador"><span class="ico">💅</span><div><b>Já sei, quero montar</b><span>Escolha cada detalhe e veja na hora como fica</span></div></button>
-      </div>
-      <h2 class="secao-titulo">Ou comece por uma inspiração</h2>
-      <div class="grid-insp">
-        ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i, leve: true })}<b>${p.nome}</b><small>${p.sub}</small></button>`).join("")}
-      </div>`;
+
+      <section class="h-bloco">
+        <div class="h-cab"><span class="h-num">01</span><h2>Como funciona</h2></div>
+        <ol class="h-passos">
+          <li><span class="h-ico">${ICO.cor}</span><b>Monte</b><p>Formato, comprimento, cor e decoração, unha por unha, vendo ao vivo.</p></li>
+          <li><span class="h-ico">${ICO.cal}</span><b>${comAgenda ? "Agende" : "Envie"}</b><p>${comAgenda ? `Escolha um horário livre e garanta com ${sinal}% de sinal no Pix.` : "Mande o pedido pronto pelo WhatsApp do salão."}</p></li>
+          <li><span class="h-ico">${ICO.mao}</span><b>Chegue e relaxe</b><p>A gente já sabe exatamente o que fazer. É só sentar e aproveitar.</p></li>
+        </ol>
+      </section>
+
+      <section class="h-bloco">
+        <div class="h-cab"><span class="h-num">02</span><h2>Comece por uma inspiração</h2><span class="h-dica">deslize →</span></div>
+        <div class="grid-insp">
+          ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i, leve: true })}<b>${p.nome}</b><small>${CURTO[tecOk(p.tecnica)] || ""} · ${byId(FORMATOS, p.formato).nome}</small></button>`).join("")}
+        </div>
+      </section>
+
+      <section class="h-bloco">
+        <div class="h-cab"><span class="h-num">03</span><h2>Serviços e valores</h2></div>
+        <ul class="h-servicos">
+          ${linhasServ.map(s => `<li><div><b>${s.nome}</b><small>${s.desc}${s.tempo ? " · " + horas(s.tempo) : ""}</small></div><i></i><span>${s.mais ? "+ " : ""}${dinheiro(s.preco)}</span></li>`).join("")}
+        </ul>
+        <p class="h-obs">Decoração, pedrarias e comprimento extra entram no valor final, que aparece enquanto você monta.</p>
+      </section>
+
+      <section class="h-final">
+        <h2>Pronta para ficar linda?</h2>
+        <p>Monte agora e chegue no salão com tudo resolvido.</p>
+        <div class="h-botoes">
+          <button class="btn h-btn h-claro" data-go="montador">Montar minha unha <span aria-hidden="true">→</span></button>
+          ${zapLink ? `<a class="h-zap" href="${zapLink}" target="_blank" rel="noopener">${ICO.zap}Tirar dúvida no WhatsApp</a>` : ""}
+        </div>
+      </section>`;
     $$("[data-go]", app).forEach(b => b.onclick = () => {
       if (b.dataset.go === "quiz") st.quiz = { i: 0, r: {} };
       else st.passo = 0;
@@ -1576,5 +1642,7 @@
   $("#salao-slogan").textContent = CFG.slogan;
   document.title = CFG.nome + " · Monte sua unha";
   $("#btn-home").onclick = () => { st.tela = "inicio"; render(); scrollTo(0, 0); };
+  $("#btn-topo-cta").textContent = agendaLigada() ? "Agendar" : "Montar unha";
+  $("#btn-topo-cta").onclick = () => { st.passo = 0; st.tela = "montador"; render(); scrollTo(0, 0); };
   render();
 })();

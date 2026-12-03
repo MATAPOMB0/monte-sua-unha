@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">  <defs>
+    <radialGradient id="fundo" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#fff6f2"/><stop offset="1" stop-color="#f2cfd3"/>
+    </radialGradient>
+    <linearGradient id="unha" x1="0" y1="130" x2="0" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f7c86"/><stop offset=".38" stop-color="#2f8fa0"/>
+      <stop offset=".62" stop-color="#7a6fb3"/><stop offset=".85" stop-color="#ec6f9b"/><stop offset="1" stop-color="#f27aa3"/>
+    </linearGradient>
+    <linearGradient id="pele" x1="0" x2="1">
+      <stop offset="0" stop-color="#d99a7c"/><stop offset=".35" stop-color="#efc2a8"/><stop offset=".7" stop-color="#eab79b"/><stop offset="1" stop-color="#c98a6c"/>
+    </linearGradient>
+    <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#7a3a48" flood-opacity=".28"/></filter>
+  </defs><rect width="1024" height="1024" fill="url(#fundo)"/>
+  <g filter="url(#sombra)">
+    <path d="M318 1100 V700 C318 560 410 520 512 520 C614 520 706 560 706 700 V1100 Z" fill="url(#pele)"/>
+  </g>
+  <path d="M350 800 C330 590 404 330 494 146 Q512 108 530 146 C620 330 694 590 674 800 C620 850 404 850 352 800 Z" fill="url(#unha)" stroke="#5a2f3a" stroke-opacity=".25" stroke-width="4"/>
+  <!-- cutícula -->
+  <path d="M352 800 C404 850 620 850 672 800" fill="none" stroke="#d48f74" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+  <!-- cílios -->
+  <g stroke="#1b0f16" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M440 690 Q420 620 402 560"/>
+    <path d="M470 672 Q458 590 452 500"/>
+    <path d="M512 664 Q512 570 512 450"/>
+    <path d="M554 672 Q566 590 572 500"/>
+    <path d="M584 690 Q604 620 622 560"/>
+  </g>
+  <!-- pontinhos -->
+  <g fill="#1b0f16"><circle cx="420" cy="470" r="13"/><circle cx="446" cy="415" r="13"/><circle cx="472" cy="362" r="13"/></g>
+  <!-- olho -->
+  <path d="M406 712 Q512 628 618 712 Q512 796 406 712 Z" fill="#fff" stroke="#1b0f16" stroke-width="13" stroke-linejoin="round"/>
+  <circle cx="512" cy="712" r="40" fill="#e8467a"/>
+  <circle cx="512" cy="712" r="19" fill="#1b0f16"/>
+  <circle cx="526" cy="698" r="8" fill="#fff"/>
+  <!-- brilho -->
+  <path d="M600 330 C630 430 650 560 648 690" fill="none" stroke="url(#brilho)" stroke-width="22" stroke-linecap="round" opacity=".75"/>
+  <path d="M548 220 C560 250 572 285 582 320" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".7"/>
+</svg>
