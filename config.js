@@ -29,7 +29,7 @@ window.SALAO = {
     },
     folgas: ["2026-12-25", "2027-01-01"],  // dias fechados (feriado, férias…)
     // Pix do salão para o sinal. Chave celular: "+5569999999999" · CPF/CNPJ: só números · e-mail · chave aleatória
-    pix: { chave: "", nome: "", cidade: "Buritis" },
+    pix: { chave: "+5569992013177", nome: "Joabe Rodrigues Beraldo", cidade: "Buritis" },
     pinTeste: "1234"           // senha do painel do salão no modo teste
   },
 
