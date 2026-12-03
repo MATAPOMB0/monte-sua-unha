@@ -24,16 +24,20 @@
       <span class="logo-nome" id="salao-nome"></span>
       <span class="logo-slogan" id="salao-slogan"></span>
     </button>
-    <button class="topo-cta" id="btn-topo-cta" type="button">Agendar</button>
+    <div class="topo-dir">
+      <button class="topo-cta" id="btn-topo-cta" type="button">Agendar</button>
+      <button class="menu-btn" id="btn-menu" type="button" aria-label="Abrir menu" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
   </header>
+  <div class="gaveta-fundo" id="gaveta-fundo"></div>
+  <nav class="gaveta" id="gaveta" aria-label="Menu" aria-hidden="true"></nav>
 
   <main id="app"></main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="agenda.js"></script>
-  <script src="app.js"></script>
+  <script src="carregar.js" data-scripts="agenda.js app.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol !== "file:" && !/localhost|127\.0\.0\.1/.test(location.hostname))
       navigator.serviceWorker.register("sw.js");

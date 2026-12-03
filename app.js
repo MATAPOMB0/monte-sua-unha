@@ -665,7 +665,7 @@
       return { nome: t.alonga ? "Alongamento em " + (CURTO[t.id] || t.nome).toLowerCase() : t.nome.replace(/\s*\(.*\)/, ""),
         desc: par ? par[0].toUpperCase() + par.slice(1) : (t.alonga ? "Alongamento" : "Na unha natural"), preco: precoTec(t.id), tempo: tempoTec(t.id) };
     });
-    if (manut > 0) linhasServ.push({ nome: "Manutenção", desc: "A cada 21 dias", preco: manut, tempo: 0 });
+    if (manut > 0) linhasServ.push({ nome: "Manutenção", desc: TECNICAS.filter(t => t.alonga).length > 1 ? "A partir de · a cada 21 dias" : "A cada 21 dias", preco: manut, tempo: 0 });
     if (remo > 0) linhasServ.push({ nome: "Remoção", desc: "Somada ao serviço novo", preco: remo, mais: true, tempo: sv.remocao.tAdd || 0 });
     const amostra = ["#f3d6cf", "#e6a1a8", "#b3141f", "#5a0f24", "#c9a24a"];
     const ICO = {
@@ -1644,5 +1644,51 @@
   $("#btn-home").onclick = () => { st.tela = "inicio"; render(); scrollTo(0, 0); };
   $("#btn-topo-cta").textContent = agendaLigada() ? "Agendar" : "Montar unha";
   $("#btn-topo-cta").onclick = () => { st.passo = 0; st.tela = "montador"; render(); scrollTo(0, 0); };
+
+  // ---------- menu ----------
+  const gaveta = $("#gaveta"), fundoG = $("#gaveta-fundo"), btnMenu = $("#btn-menu");
+  const ICM = {
+    casa: '<path d="M4 11.5 12 5l8 6.5V20h-5v-5h-6v5H4z"/>',
+    pincel: '<path d="M14.5 4.5l5 5-8.5 8.5H6v-5z"/><path d="M12.5 6.5l5 5"/>',
+    luz: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>',
+    camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    zap: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+    chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'
+  };
+  const ic = n => `<svg viewBox="0 0 24 24">${ICM[n]}</svg>`;
+  function menuHTML() {
+    const zap = CFG.whatsapp ? `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("Olá! Vim pelo app " + CFG.nome + ".")}` : "";
+    return `<div class="g-cab"><b>${CFG.nome}</b><small>${CFG.cidade || CFG.slogan || ""}</small>
+        <button class="g-fechar" data-m="fechar" aria-label="Fechar menu">×</button></div>
+      <button data-m="inicio">${ic("casa")}Início</button>
+      <button data-m="montar">${ic("pincel")}Montar minha unha</button>
+      <button data-m="quiz">${ic("luz")}Me ajuda a escolher</button>
+      <button data-m="foto">${ic("camera")}Usar foto da minha mão</button>
+      ${agendaLigada() ? `<button data-m="agendar">${ic("cal")}Agendar horário</button>` : ""}
+      ${zap ? `<a href="${zap}" target="_blank" rel="noopener">${ic("zap")}Falar no WhatsApp</a>` : ""}
+      <div class="g-sep"></div>
+      <a href="salao.html" class="g-salao">${ic("chave")}Área do salão</a>`;
+  }
+  function menu(abrir) {
+    if (abrir) gaveta.innerHTML = menuHTML();
+    document.body.classList.toggle("menu-aberto", abrir);
+    gaveta.setAttribute("aria-hidden", abrir ? "false" : "true");
+    btnMenu.setAttribute("aria-expanded", abrir ? "true" : "false");
+  }
+  btnMenu.onclick = () => menu(!document.body.classList.contains("menu-aberto"));
+  fundoG.onclick = () => menu(false);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
+  gaveta.onclick = e => {
+    const b = e.target.closest("[data-m]"); if (!b) return;
+    const m = b.dataset.m; menu(false);
+    if (m === "inicio") st.tela = "inicio";
+    else if (m === "montar") { st.tela = "montador"; st.passo = 0; }
+    else if (m === "agendar") { st.tela = "montador"; st.passo = PASSOS.length - 1; }
+    else if (m === "quiz") { st.quiz = { i: 0, r: {} }; st.tela = "quiz"; }
+    else if (m === "foto") { st.passo = 3; return abrirMinhaMao(false); }
+    else return;
+    render(); scrollTo(0, 0);
+  };
   render();
 })();

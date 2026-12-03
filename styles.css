@@ -15,7 +15,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; }
+html, body { margin: 0; overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--ink);
@@ -435,3 +435,35 @@ button, .btn, .op, .cor, .chip, .passo, .pele, .insp, .escolha, label.btn { -web
 .pix-passos { text-align: left; font-size: 13px; color: var(--ink-2); margin: 0; padding-left: 20px; display: grid; gap: 3px; }
 #ag-cont { color: var(--rose-d); font-variant-numeric: tabular-nums; }
 #app[data-passo="5"] .previa-box { position: static; }
+
+/* ---------- menu (gaveta) ---------- */
+.topo-dir { display: flex; align-items: center; gap: 8px; }
+.menu-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+  display: grid; place-content: center; gap: 4px; padding: 0;
+}
+.menu-btn i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .25s, opacity .25s; }
+.menu-aberto .menu-btn i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-aberto .menu-btn i:nth-child(2) { opacity: 0; }
+.menu-aberto .menu-btn i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.gaveta-fundo { position: fixed; inset: 0; background: rgba(40, 20, 25, .35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 40; }
+.gaveta {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); z-index: 41;
+  background: var(--bg); box-shadow: -20px 0 50px rgba(60, 30, 35, .18);
+  transform: translateX(105%); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+  padding: calc(18px + env(safe-area-inset-top)) 14px 20px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+}
+.menu-aberto .gaveta { transform: none; }
+.menu-aberto .gaveta-fundo { opacity: 1; pointer-events: auto; }
+.g-cab { position: relative; padding: 4px 8px 16px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.g-cab b { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 22px; color: var(--rose-d); }
+.g-cab small { color: var(--ink-2); font-size: 12px; }
+.g-fechar { position: absolute; top: -2px; right: 0; width: 36px; height: 36px; border: 0; background: none; font-size: 28px; line-height: 1; color: var(--ink-2); }
+.gaveta > button, .gaveta > a {
+  display: flex; align-items: center; gap: 12px; padding: 13px 10px; border: 0; background: none;
+  border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none; text-align: left;
+}
+.gaveta > button:hover, .gaveta > a:hover { background: var(--rose-l); }
+.gaveta svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--rose-d); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.g-sep { height: 1px; background: var(--line); margin: 8px 0; }
+.g-salao { color: var(--ink-2) !important; font-size: 14px !important; }

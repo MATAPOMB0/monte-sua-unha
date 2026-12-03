@@ -69,6 +69,7 @@
   // imita a planilha, para testar sem internet
   function teste(d) {
     const l = lerTeste();
+    if (d.acao === "config") { let c = null; try { c = JSON.parse(localStorage.getItem("agenda-config-teste")); } catch (e) {} return { ok: true, config: c }; }
     if (d.acao === "ocupados") return { ok: true, ocupados: l.filter(r => r.data === d.data && ativa(r)).map(r => ({ inicio: r.hora, duracao: r.duracao })) };
     if (d.acao === "reservar") {
       const ini = hora2min(d.hora), fim = ini + Number(d.duracao);
@@ -80,6 +81,9 @@
     }
     if (d.pin !== (AG.pinTeste || "1234")) throw new Error("Senha errada");
     if (d.acao === "lista") return { ok: true, reservas: l };
+    if (d.acao === "entrar") return { ok: true };
+    if (d.acao === "salvarConfig") { localStorage.setItem("agenda-config-teste", JSON.stringify(d.config)); return { ok: true }; }
+    if (d.acao === "trocarSenha") throw new Error("No modo teste a senha é sempre 1234");
     if (d.acao === "adicionar") {
       const ini = hora2min(d.hora), fim = ini + Number(d.duracao);
       const ch = l.find(r => r.data === d.data && ativa(r) && ini < hora2min(r.hora) + Number(r.duracao) && fim > hora2min(r.hora));
@@ -248,6 +252,10 @@
     ocupados: data => chamar({ acao: "ocupados", data }).then(r => r.ocupados || []),
     reservar: dados => chamar(Object.assign({ acao: "reservar" }, dados)),
     lista: pin => chamar({ acao: "lista", pin }).then(r => r.reservas || []),
+    entrar: pin => chamar({ acao: "entrar", pin }),
+    lerConfig: () => chamar({ acao: "config" }).then(r => r.config || null),
+    salvarConfig: (config, pin) => chamar({ acao: "salvarConfig", config, pin }),
+    trocarSenha: (nova, pin) => chamar({ acao: "trocarSenha", nova, pin }),
     confirmar: (id, pin) => chamar({ acao: "confirmar", id, pin }),
     cancelar: (id, pin) => chamar({ acao: "cancelar", id, pin }),
     adicionar: (dados, pin) => chamar(Object.assign({ acao: "adicionar", pin }, dados)),
