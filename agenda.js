@@ -80,6 +80,14 @@
     }
     if (d.pin !== (AG.pinTeste || "1234")) throw new Error("Senha errada");
     if (d.acao === "lista") return { ok: true, reservas: l };
+    if (d.acao === "adicionar") {
+      const ini = hora2min(d.hora), fim = ini + Number(d.duracao);
+      const ch = l.find(r => r.data === d.data && ativa(r) && ini < hora2min(r.hora) + Number(r.duracao) && fim > hora2min(r.hora));
+      if (ch && !d.forcar) throw new Error(`CHOQUE: já tem ${ch.nome} às ${ch.hora} nesse horário.`);
+      const r = Object.assign({}, d, { id: "T" + Date.now().toString(36).toUpperCase().slice(-5), status: "confirmado", criado: Date.now(), expira: 0 });
+      delete r.acao; delete r.pin; delete r.forcar; l.push(r); gravarTeste(l);
+      return { ok: true, id: r.id };
+    }
     const r = l.find(x => x.id === d.id); if (!r) throw new Error("Reserva não encontrada");
     if (d.acao === "confirmar") r.status = "confirmado";
     if (d.acao === "cancelar") r.status = "cancelado";
@@ -242,6 +250,7 @@
     lista: pin => chamar({ acao: "lista", pin }).then(r => r.reservas || []),
     confirmar: (id, pin) => chamar({ acao: "confirmar", id, pin }),
     cancelar: (id, pin) => chamar({ acao: "cancelar", id, pin }),
+    adicionar: (dados, pin) => chamar(Object.assign({ acao: "adicionar", pin }, dados)),
     sinal: valor => Math.ceil(valor * AG.sinalPercentual / 100),
     pixCopiaECola, qrSVG: QR.svg
   };
