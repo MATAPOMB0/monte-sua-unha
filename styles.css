@@ -167,6 +167,25 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .h-claro:hover { background: #fbeff0; }
 .h-zap { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; padding: 15px 18px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45); }
 .h-zap svg { stroke: #fff; }
+.h-contorno { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7); box-shadow: none; }
+.h-contorno:hover { background: rgba(255,255,255,.12); }
+
+/* atalho "Só quero agendar" na tela inicial */
+.h-so-agendar {
+  margin-top: 14px; width: 100%; max-width: 470px; display: flex; align-items: center; gap: 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; color: var(--ink);
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+.h-so-agendar:hover { border-color: var(--rose); transform: translateY(-2px); box-shadow: var(--shadow); }
+.h-so-agendar svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--rose-l); fill: none; stroke: var(--rose-d); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.h-so-agendar span { flex: 1; }
+.h-so-agendar b { display: block; font-size: 15px; }
+.h-so-agendar small { color: var(--ink-2); font-size: 12px; }
+.h-so-agendar i { font-style: normal; color: var(--rose-d); font-size: 18px; }
+
+/* tela "só agendar" */
+.ag-direto { max-width: 640px; margin: 0 auto; }
+.ag-voltar { padding: 6px 0; margin-bottom: 6px; }
 .h-zap:hover { background: rgba(255,255,255,.1); }
 
 @keyframes sobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
