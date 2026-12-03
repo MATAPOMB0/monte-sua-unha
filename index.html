@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c97b84">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Minha Unha">
+  <title>Monte sua unha</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- gradientes compartilhados pelas prévias -->
+  <svg id="shared-defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+  <header class="topo">
+    <button class="logo" id="btn-home" type="button">
+      <span class="logo-nome" id="salao-nome"></span>
+      <span class="logo-slogan" id="salao-slogan"></span>
+    </button>
+  </header>
+
+  <main id="app"></main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol !== "file:" && !/localhost|127\.0\.0\.1/.test(location.hostname))
+      navigator.serviceWorker.register("sw.js");
+  </script>
+</body>
+</html>

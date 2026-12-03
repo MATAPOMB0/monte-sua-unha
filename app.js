@@ -1,0 +1,1337 @@
+(function () {
+  "use strict";
+  const CFG = window.SALAO;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+
+  // ============================================================
+  //  CATÁLOGO (conhecimento de nail designer)
+  // ============================================================
+  const TECNICAS = [
+    { id: "fibra", nome: "Fibra de vidro", alonga: true,
+      desc: "Alongamento com fios de fibra e gel. Fica fino, leve e muito natural. Dura de 3 a 4 semanas, manutenção a cada 21 dias." },
+    { id: "gel_molde", nome: "Gel (tip ou molde F1)", alonga: true,
+      desc: "Alongamento em gel moldado. Estrutura firme e brilho intenso, ótimo para formatos marcados como bailarina e stiletto." },
+    { id: "acrilico", nome: "Acrílico (porcelana)", alonga: true,
+      desc: "Pó + líquido. O mais resistente: ideal para quem quebra unha fácil, trabalha com as mãos ou quer comprimentos extremos." },
+    { id: "polygel", nome: "Polygel", alonga: true,
+      desc: "Mistura de gel com acrílico. Leve, resistente e sem cheiro forte. Ótimo equilíbrio entre naturalidade e força." },
+    { id: "banho_gel", nome: "Banho de gel (blindagem)", alonga: false,
+      desc: "Camada de gel sobre a sua unha natural. Fortalece, protege e ajuda a crescer, sem alongar." },
+    { id: "esmalte_gel", nome: "Esmaltação em gel", alonga: false,
+      desc: "Esmalte em gel na unha natural, seca na cabine e mantém o brilho por até 3 semanas." },
+    { id: "tradicional", nome: "Esmaltação tradicional", alonga: false,
+      desc: "O esmalte comum de sempre. Rápido e econômico, dura cerca de 1 semana." }
+  ];
+  const SERVICOS = [
+    { id: "aplicacao", nome: "Aplicação nova" },
+    { id: "manutencao", nome: "Manutenção" },
+    { id: "remocao", nome: "Remoção + nova" }
+  ];
+  const FORMATOS = [
+    { id: "amendoado", nome: "Amendoado", dica: "Afinado e feminino. O queridinho da fibra." },
+    { id: "quadrado", nome: "Quadrado", dica: "Moderno e marcante." },
+    { id: "squoval", nome: "Quadrado arredondado", dica: "Cantos suaves: o mais resistente no dia a dia." },
+    { id: "redondo", nome: "Redondo", dica: "Prático e discreto, ótimo para unhas curtas." },
+    { id: "oval", nome: "Oval", dica: "Alonga os dedos. Clássico e elegante." },
+    { id: "bailarina", nome: "Bailarina", dica: "Ponta reta e laterais afinadas. A partir do médio." },
+    { id: "stiletto", nome: "Stiletto", dica: "Pontudo e ousado. Pede comprimento." },
+    { id: "batom", nome: "Batom", dica: "Ponta inclinada, diferente e fashion." }
+  ];
+  const COMPRIMENTOS = [
+    { id: "curto", nome: "Curto", f: 1.15, dica: "Na ponta do dedo. Prático." },
+    { id: "medio", nome: "Médio", f: 1.5, dica: "Um pouco além do dedo. O mais pedido." },
+    { id: "longo", nome: "Longo", f: 1.95, dica: "Elegante, pede alongamento." },
+    { id: "extra", nome: "Extra longo", f: 2.45, dica: "Impacto total. Manutenção a cada 15–21 dias." }
+  ];
+  const ACABAMENTOS = [
+    { id: "brilho", nome: "Brilho" },
+    { id: "matte", nome: "Matte (fosco)" },
+    { id: "cromado", nome: "Cromado / espelhado", gel: true },
+    { id: "perolado", nome: "Perolado" },
+    { id: "glitter", nome: "Glitter" },
+    { id: "olho_de_gato", nome: "Olho de gato", gel: true },
+    { id: "holografico", nome: "Holográfico / aurora", gel: true }
+  ];
+  const DECORACOES = [
+    { id: "nenhum", nome: "Lisa" },
+    { id: "francesinha", nome: "Francesinha" },
+    { id: "baby_boomer", nome: "Baby boomer" },
+    { id: "ombre", nome: "Degradê (ombré)" },
+    { id: "meia_lua", nome: "Meia-lua" },
+    { id: "marmore", nome: "Marmorizada" },
+    { id: "linhas", nome: "Linhas finas" },
+    { id: "poa", nome: "Poá (bolinhas)" },
+    { id: "coracoes", nome: "Coração" },
+    { id: "floral", nome: "Florzinha" },
+    { id: "encapsulada", nome: "Encapsulada (foil)" }
+  ];
+  const PALETAS = [
+    { nome: "Nudes", cores: [["#f3d6cf", "Nude rosado"], ["#f1cfc4", "Rosa leitoso"], ["#e7b9a8", "Nude pêssego"], ["#d9a38f", "Nude caramelo"], ["#b98068", "Nude canela"], ["#8a5a48", "Chocolate"]] },
+    { nome: "Rosas", cores: [["#f7c6d0", "Rosa bebê"], ["#ef9bb0", "Rosa chiclete"], ["#e6a1a8", "Rosé"], ["#d9577a", "Pink"], ["#c43d6b", "Magenta"]] },
+    { nome: "Vermelhos e vinhos", cores: [["#e86a4f", "Coral"], ["#e2332e", "Vermelho vivo"], ["#b3141f", "Vermelho clássico"], ["#8e1b2b", "Marsala"], ["#5a0f24", "Vinho"]] },
+    { nome: "Neutros", cores: [["#ffffff", "Branco"], ["#f6f1e9", "Off-white"], ["#c9c3bd", "Cinza claro"], ["#6b6466", "Grafite"], ["#1d1a1c", "Preto"]] },
+    { nome: "Cores", cores: [["#9fc5e8", "Azul bebê"], ["#2f4f9a", "Azul royal"], ["#b7d7b0", "Verde menta"], ["#3f6b4c", "Verde musgo"], ["#c9b3e6", "Lilás"], ["#f6dd7a", "Amarelo manteiga"], ["#f3a35c", "Laranja"]] },
+    { nome: "Metais", cores: [["#c9a24a", "Dourado"], ["#c0c0c8", "Prata"], ["#d7a08f", "Rose gold"]] }
+  ];
+  const NOME_COR = {};
+  PALETAS.forEach(p => p.cores.forEach(([h, n]) => (NOME_COR[h] = n)));
+  const nomeCor = h => NOME_COR[h.toLowerCase()] || "cor personalizada (" + h + ")";
+
+  const PELES = ["#f6d7c3", "#e8b896", "#c98e66", "#9a6444", "#6a4130"];
+  const DEDOS = ["Polegar", "Indicador", "Médio", "Anelar", "Mínimo"];
+  // posição de cada dedo na mão (viewBox 420x340)
+  const POS = [
+    { x: 345, y: 212, fw: 62, a: 20 },
+    { x: 280, y: 145, fw: 54, a: 6 },
+    { x: 208, y: 128, fw: 56, a: 0 },
+    { x: 138, y: 143, fw: 53, a: -5 },
+    { x: 74, y: 188, fw: 45, a: -11 }
+  ];
+  const PASSOS = ["Técnica", "Formato", "Comprimento", "Cor", "Decoração", "Enviar"];
+
+  const byId = (arr, id) => arr.find(x => x.id === id);
+
+  // ============================================================
+  //  ESTADO
+  // ============================================================
+  const unha = (o = {}) => Object.assign({ cor: "#f3d6cf", acabamento: "brilho", design: "nenhum", cor2: "#ffffff", pedrarias: false }, o);
+  const novoEstado = () => ({
+    tela: "inicio", passo: 0,
+    tecnica: "fibra", servico: "aplicacao", formato: "amendoado", comprimento: "medio",
+    pele: PELES[1], mao: 2,
+    unhas: [0, 1, 2, 3, 4].map(() => unha()),
+    sel: [0, 1, 2, 3, 4],
+    cliente: { nome: "", tel: "", data: "", hora: "", obs: "" },
+    foto: "",
+    quiz: { i: 0, r: {} }
+  });
+  let st = novoEstado();
+  try {
+    const salvo = JSON.parse(localStorage.getItem("monte-sua-unha") || "null");
+    if (salvo && salvo.unhas) st = Object.assign(novoEstado(), salvo);
+  } catch (e) { /* ignora */ }
+  const salvar = () => {
+    try { localStorage.setItem("monte-sua-unha", JSON.stringify(st)); }
+    catch (e) { st.foto = ""; try { localStorage.setItem("monte-sua-unha", JSON.stringify(st)); } catch (e2) {} }
+  };
+
+  // ============================================================
+  //  CORES / UTIL
+  // ============================================================
+  const hex2rgb = h => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const rgb2hex = (r, g, b) => "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const f2 = v => Math.round(v * 100) / 100;
+  function rng(seedStr) {
+    let s = 0; for (const c of seedStr) s = (s * 31 + c.charCodeAt(0)) % 2147483647;
+    s = s || 12345;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+  const dinheiro = v => CFG.moeda + " " + Math.round(v).toLocaleString("pt-BR");
+  const horas = m => { m = Math.round(m / 5) * 5; const h = Math.floor(m / 60), r = m % 60; return h ? h + "h" + (r ? String(r).padStart(2, "0") : "") : r + " min"; };
+
+  // ============================================================
+  //  DESENHO DAS UNHAS (SVG)
+  // ============================================================
+  function sharedDefs() {
+    return `
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".65" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".05"/>
+      <stop offset=".45" stop-color="#000" stop-opacity=".28"/><stop offset=".62" stop-color="#fff" stop-opacity=".65"/>
+      <stop offset=".82" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".3" cy=".25" r=".9">
+      <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffd9ea" stop-opacity=".25"/>
+      <stop offset=".75" stop-color="#d6e8ff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="holo" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9ad5" stop-opacity=".5"/><stop offset=".25" stop-color="#9ad8ff" stop-opacity=".45"/>
+      <stop offset=".5" stop-color="#b5ffcf" stop-opacity=".45"/><stop offset=".75" stop-color="#fff29a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#d0a8ff" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="volume" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".22" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/>
+    </linearGradient>
+    <radialGradient id="apex" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gem" cx=".35" cy=".35" r=".7">
+      <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e8eef7"/><stop offset="1" stop-color="#93a5c0"/>
+    </radialGradient>`;
+  }
+
+  function nailPath(shape, w, L) {
+    const h = w / 2, c = w * 0.42;
+    let d = `M ${f2(-h)} 0 C ${f2(-h)} ${f2(c)} ${f2(h)} ${f2(c)} ${f2(h)} 0 `;
+    const P = (...v) => v.map(f2).join(" ");
+    switch (shape) {
+      case "quadrado": case "squoval": {
+        const k = w * (shape === "quadrado" ? 0.07 : 0.26);
+        d += `L ${P(h, -L + k)} Q ${P(h, -L, h - k, -L)} L ${P(-h + k, -L)} Q ${P(-h, -L, -h, -L + k)}`; break;
+      }
+      case "redondo": d += `L ${P(h, -L + h)} A ${P(h, h)} 0 0 0 ${P(-h, -L + h)}`; break;
+      case "oval": d += `L ${P(h, -L * 0.5)} C ${P(h, -L * 0.88, w * 0.3, -L, 0, -L)} C ${P(-w * 0.3, -L, -h, -L * 0.88, -h, -L * 0.5)}`; break;
+      case "stiletto": d += `L ${P(h, -L * 0.32)} C ${P(h * 0.98, -L * 0.62, w * 0.04, -L * 0.97, 0, -L)} C ${P(-w * 0.04, -L * 0.97, -h * 0.98, -L * 0.62, -h, -L * 0.32)}`; break;
+      case "bailarina": {
+        const t = w * 0.2, k = w * 0.06;
+        d += `L ${P(h, -L * 0.42)} L ${P(t + k * 0.5, -L + k)} Q ${P(t, -L, t - k, -L)} L ${P(-t + k, -L)} Q ${P(-t, -L, -t - k * 0.5, -L + k)} L ${P(-h, -L * 0.42)}`; break;
+      }
+      case "batom": d += `L ${P(h, -L * 0.72)} L ${P(-h + w * 0.08, -L + w * 0.02)} Q ${P(-h, -L, -h, -L + w * 0.12)}`; break;
+      default: // amendoado
+        d += `L ${P(h, -L * 0.45)} C ${P(h, -L * 0.78, w * 0.14, -L, 0, -L)} C ${P(-w * 0.14, -L, -h, -L * 0.78, -h, -L * 0.45)}`;
+    }
+    return d + " Z";
+  }
+
+  const heart = (cx, cy, s) => `M ${f2(cx)} ${f2(cy + s * 0.4)} C ${f2(cx - s * 0.95)} ${f2(cy - s * 0.2)} ${f2(cx - s * 0.5)} ${f2(cy - s * 0.9)} ${f2(cx)} ${f2(cy - s * 0.42)} C ${f2(cx + s * 0.5)} ${f2(cy - s * 0.9)} ${f2(cx + s * 0.95)} ${f2(cy - s * 0.2)} ${f2(cx)} ${f2(cy + s * 0.4)} Z`;
+  function flor(cx, cy, r, cor) {
+    let s = "";
+    for (let k = 0; k < 5; k++) s += `<ellipse cx="${f2(cx)}" cy="${f2(cy - r * 0.55)}" rx="${f2(r * 0.36)}" ry="${f2(r * 0.55)}" fill="${cor}" transform="rotate(${k * 72} ${f2(cx)} ${f2(cy)})"/>`;
+    return s + `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(r * 0.26)}" fill="#f2c14e"/>`;
+  }
+
+  // desenha uma unha (coordenadas locais: cutícula em y=0, ponta em y=-L)
+  // plate (opcional): contorno real da unha na foto -> base/cutícula perfeitas
+  function nailSVG(n, shape, w, L, pid, bedOv, plate) {
+    const bed = bedOv ? Math.min(bedOv, L * 0.85) : Math.min(w, L * 0.72);
+    const path = nailPath(shape, w, L);
+    const R = rng(pid + n.design + n.acabamento);
+    const X = f2(-w), Y = f2(-L - 6), W = f2(w * 2), H = f2(L + w + 12);
+    let defs, recorte, contorno;
+    if (plate) {
+      // extensão (formato escolhido) só acima da placa real; a placa define cutícula e laterais
+      const yCorte = plate.top + w * 0.15;
+      defs = `<clipPath id="${pid}up"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + yCorte)}"/></clipPath>
+        <clipPath id="${pid}up2"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + plate.top)}"/></clipPath>
+        <filter id="${pid}mf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${f2(Math.max(0.35, w * 0.011))}"/></filter>
+        <mask id="${pid}c" maskUnits="userSpaceOnUse" x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 2 * w + 20)}">
+          <g filter="url(#${pid}mf)"><path d="${plate.d}" fill="#fff"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
+      recorte = `mask="url(#${pid}c)"`;
+      contorno = `<path d="${path}" fill="none" stroke="rgba(60,30,30,.12)" stroke-width="${f2(Math.max(0.5, w * 0.012))}" clip-path="url(#${pid}up2)"/>`;
+    } else {
+      defs = `<clipPath id="${pid}c"><path d="${path}"/></clipPath>`;
+      recorte = `clip-path="url(#${pid}c)"`;
+      contorno = `<path d="${path}" fill="none" stroke="rgba(60,30,30,.14)" stroke-width="${f2(Math.max(0.5, w * 0.012))}"/>`;
+    }
+    let b = "";
+    const full = fill => `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${fill}"/>`;
+
+    // base
+    let base = n.cor;
+    if (n.acabamento === "cromado") base = mix(n.cor, "#ffffff", 0.12);
+    if (n.acabamento === "olho_de_gato") base = mix(n.cor, "#000000", 0.35);
+    if (n.design === "encapsulada") base = mix(n.cor, "#ffffff", 0.25);
+    if (n.design === "baby_boomer" || n.design === "ombre") {
+      const bb = n.design === "baby_boomer";
+      defs += `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.3)}" x2="0" y2="${f2(-L)}">
+        <stop offset="${bb ? 0.3 : 0.1}" stop-color="${base}"/><stop offset="${bb ? 0.88 : 0.9}" stop-color="${n.cor2}"/></linearGradient>`;
+      b += full(`url(#${pid}g)`);
+    } else b += full(base);
+
+    // decoração
+    const c2 = n.cor2;
+    switch (n.design) {
+      case "francesinha": {
+        const s = w * 0.16;
+        const sorriso = `M ${f2(-w)} ${f2(-bed + s)} L ${f2(-w / 2)} ${f2(-bed + s)} Q 0 ${f2(-bed - 3 * s)} ${f2(w / 2)} ${f2(-bed + s)} L ${f2(w)} ${f2(-bed + s)}`;
+        defs += `<filter id="${pid}fb" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${f2(w * 0.012)}"/></filter>
+          <linearGradient id="${pid}ft" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(-bed + s)}" x2="0" y2="${f2(-L)}">
+          <stop offset="0" stop-color="${c2}" stop-opacity=".88"/><stop offset=".5" stop-color="${c2}"/><stop offset="1" stop-color="${mix(c2, "#e9e2dc", .25)}"/></linearGradient>`;
+        b += `<path d="${sorriso} L ${f2(w)} ${f2(-L - 10)} L ${f2(-w)} ${f2(-L - 10)} Z" fill="url(#${pid}ft)" filter="url(#${pid}fb)"/>`;
+        b += `<path d="${sorriso}" fill="none" stroke="${mix(c2, "#000", .35)}" stroke-opacity=".12" stroke-width="${f2(w * 0.02)}" filter="url(#${pid}fb)"/>`;
+        break;
+      }
+      case "meia_lua":
+        b += `<path d="M ${f2(-w * 0.42)} ${f2(w * 0.5)} Q ${f2(-w * 0.42)} ${f2(-w * 0.34)} 0 ${f2(-w * 0.34)} Q ${f2(w * 0.42)} ${f2(-w * 0.34)} ${f2(w * 0.42)} ${f2(w * 0.5)} Z" fill="${c2}"/>`;
+        break;
+      case "marmore":
+        for (let k = 0; k < 3; k++) {
+          const x0 = (R() - 0.5) * w, x3 = (R() - 0.5) * w;
+          const d = `M ${f2(x0)} ${f2(w * 0.5)} C ${f2((R() - 0.5) * w * 1.6)} ${f2(-L * 0.3)} ${f2((R() - 0.5) * w * 1.6)} ${f2(-L * 0.65)} ${f2(x3)} ${f2(-L - 5)}`;
+          b += `<path d="${d}" stroke="${c2}" stroke-opacity=".25" stroke-width="${f2(w * 0.12)}" fill="none"/>`;
+          b += `<path d="${d}" stroke="${c2}" stroke-opacity=".85" stroke-width="${f2(0.6 + R() * 1.2)}" fill="none"/>`;
+        }
+        break;
+      case "linhas":
+        b += `<line x1="${f2(-w)}" y1="${f2(-L * 0.2)}" x2="${f2(w)}" y2="${f2(-L * 0.78)}" stroke="${c2}" stroke-width="${f2(w * 0.05)}"/>`;
+        b += `<line x1="${f2(-w)}" y1="${f2(-L * 0.2 + w * 0.2)}" x2="${f2(w)}" y2="${f2(-L * 0.78 + w * 0.2)}" stroke="${c2}" stroke-width="${f2(w * 0.025)}"/>`;
+        break;
+      case "poa": {
+        const sp = w * 0.26, r = w * 0.055; let row = 0;
+        for (let y = w * 0.3; y > -L - sp; y -= sp * 0.87, row++)
+          for (let x = -w / 2 - sp + (row % 2 ? sp / 2 : 0); x < w / 2 + sp; x += sp)
+            b += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${c2}"/>`;
+        break;
+      }
+      case "coracoes":
+        b += `<path d="${heart(0, -L * 0.52, w * 0.34)}" fill="${c2}"/>`;
+        b += `<path d="${heart(-w * 0.22, -L * 0.25, w * 0.14)}" fill="${c2}" opacity=".8"/>`;
+        break;
+      case "floral":
+        b += `<ellipse cx="${f2(w * 0.02)}" cy="${f2(-L * 0.42)}" rx="${f2(w * 0.07)}" ry="${f2(w * 0.16)}" fill="#7fae7a" transform="rotate(-40 ${f2(w * 0.02)} ${f2(-L * 0.42)})"/>`;
+        b += flor(w * 0.14, -L * 0.56, w * 0.3, c2);
+        b += flor(-w * 0.2, -L * 0.3, w * 0.17, c2);
+        break;
+      case "encapsulada":
+        for (let k = 0; k < 12; k++) {
+          const cx = (R() - 0.5) * w, cy = -R() * L * 0.95, s = w * (0.06 + R() * 0.1);
+          const col = k % 3 === 0 ? "#d9b45a" : c2;
+          b += `<path d="M ${f2(cx)} ${f2(cy - s)} L ${f2(cx + s * 0.9)} ${f2(cy + s * 0.3)} L ${f2(cx - s * 0.6)} ${f2(cy + s * 0.7)} Z" fill="${col}" opacity="${f2(0.6 + R() * 0.4)}" transform="rotate(${Math.round(R() * 360)} ${f2(cx)} ${f2(cy)})"/>`;
+        }
+        break;
+    }
+
+    // acabamento
+    switch (n.acabamento) {
+      case "matte": b += full("rgba(255,255,255,.10)"); break;
+      case "cromado": b += full("url(#chrome)"); break;
+      case "perolado": b += full("url(#pearl)"); break;
+      case "holografico": b += full("url(#holo)"); break;
+      case "olho_de_gato":
+        defs += `<linearGradient id="${pid}cat" x1="0" y1=".15" x2="1" y2=".85">
+          <stop offset=".3" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity="0"/>
+          <stop offset=".5" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity=".9"/>
+          <stop offset=".7" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity="0"/></linearGradient>`;
+        b += full(`url(#${pid}cat)`); break;
+      case "glitter": {
+        const cols = ["#ffffff", mix(n.cor, "#ffffff", 0.55), "#e9d18a", "#c8c8d0"];
+        const qtd = Math.round((w * L) / 9);
+        for (let k = 0; k < qtd; k++)
+          b += `<circle cx="${f2((R() - 0.5) * w)}" cy="${f2(w * 0.4 - R() * (L + w * 0.4))}" r="${f2(0.4 + R() * 1.1)}" fill="${cols[k % 4]}" opacity="${f2(0.5 + R() * 0.5)}"/>`;
+        break;
+      }
+    }
+    // efeito 3D: curvatura lateral (C-curve) + ápice + reflexo que acompanha a luz
+    b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#volume)" opacity="${n.acabamento === "matte" ? 0.6 : 1}"/>`;
+    b += `<ellipse cx="0" cy="${f2(-bed * 0.62)}" rx="${f2(w * 0.42)}" ry="${f2(bed * 0.55)}" fill="url(#apex)"/>`;
+    defs += `<linearGradient id="${pid}cut" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.42)}" x2="0" y2="${f2(-w * 0.2)}">
+      <stop offset="0" stop-color="#3a1f14" stop-opacity="${plate ? 0.16 : 0.28}"/><stop offset="1" stop-color="#3a1f14" stop-opacity="0"/></linearGradient>`;
+    b += `<rect x="${f2(-w)}" y="${f2(-w * 0.2)}" width="${f2(w * 2)}" height="${f2(w * 0.7)}" fill="url(#${pid}cut)"/>`;
+    if (n.acabamento !== "matte")
+      b += `<g class="luz" data-w="${f2(w)}">`
+        + `<rect x="${f2(-w * 0.36)}" y="${f2(-L * 0.95)}" width="${f2(w * 0.26)}" height="${f2(L * 0.9)}" rx="${f2(w * 0.13)}" fill="url(#streak)" opacity=".22"/>`
+        + `<rect x="${f2(-w * 0.25)}" y="${f2(-L * 0.9)}" width="${f2(w * 0.075)}" height="${f2(L * 0.78)}" rx="${f2(w * 0.04)}" fill="url(#streak)" opacity=".85"/>`
+        + `<ellipse cx="${f2(w * 0.2)}" cy="${f2(-L * 0.82)}" rx="${f2(w * 0.04)}" ry="${f2(w * 0.08)}" fill="#fff" opacity=".4"/></g>`;
+    // espessura da ponta (borda clara do alongamento)
+    defs += `<linearGradient id="${pid}edge" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(-bed)}" x2="0" y2="${f2(-L)}">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>`;
+    b += `<path d="${path}" fill="none" stroke="url(#${pid}edge)" stroke-width="${f2(w * 0.07)}"/>`;
+
+    // pedrarias perto da cutícula
+    let gems = "";
+    if (n.pedrarias) {
+      [[0, w * 0.1], [-w * 0.2, w * 0.07], [w * 0.2, w * 0.07], [-w * 0.33, w * 0.045], [w * 0.33, w * 0.045]].forEach(([x, r]) => {
+        gems += `<circle cx="${f2(x)}" cy="${f2(-w * 0.16)}" r="${f2(r)}" fill="url(#gem)" stroke="#fff" stroke-opacity=".7" stroke-width=".4"/>`;
+      });
+    }
+    return { defs, path, recorte, body: `<g ${recorte}>${b}${gems}</g>${contorno}` };
+  }
+
+  // a mão inteira
+  const MAOS = (CFG.maos || []).filter(m => m && m.foto && m.unhas && m.unhas.length === 5);
+  const FOTO_DATA = {}; // fotos em base64 para gerar a imagem de envio
+  MAOS.forEach(m => fetch(m.foto).then(r => r.blob()).then(b => new Promise(ok => {
+    const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b);
+  })).then(d => (FOTO_DATA[m.foto] = d)).catch(() => {}));
+  // ---------- a mão da própria cliente (foto dela + 3 toques por unha) ----------
+  const CHAVE_MINHA = "monte-sua-unha-minha-mao";
+  // contorno típico de unha (normalizado) para recortar a base na foto da cliente
+  const PLACA_MODELO = "3.2,26 -3,26 -8.5,24.8 -13.5,22.5 -17.8,19 -21,14.7 -23.7,9 -25.6,2 -27.2,-7 -30.3,-39 -29.9,-41 -28.8,-42.4 -26,-44.1 -18.2,-48 -11.8,-50.1 -5.2,-51.3 0,-51.7 5.2,-51.3 10,-50.6 15.2,-49.1 21.5,-46.6 27,-43.6 29.5,-41.7 30.4,-39.8 28.5,-23.3 27,-5.5 25,4.5 22.8,11.2 19.4,17.2 14.8,21.7 9.8,24.4 3.2,26"
+    .split(" ").map(t => t.split(",").map(Number));
+  function unhaDe3(a, b, c) {
+    const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const w = Math.hypot(b.x - a.x, b.y - a.y) * 1.04;
+    const ang = Math.atan2(c.x - m.x, -(c.y - m.y)) * 180 / Math.PI;
+    const bed = Math.hypot(c.x - m.x, c.y - m.y);
+    const sy = bed * 0.9 / 51.7;
+    const p = PLACA_MODELO.map(([x, y]) => `${f2(x / 58 * w * 1.04)},${f2(y > 0 ? y / 58 * w : y * sy)}`).join(" ");
+    return { x: m.x, y: m.y, w, a: ang, b: bed, p };
+  }
+  function montarMinha(d) {
+    if (!d || !d.foto || !d.pts || d.pts.length < 15) return null;
+    const unhas = [0, 1, 2, 3, 4].map(i => unhaDe3(d.pts[i * 3], d.pts[i * 3 + 1], d.pts[i * 3 + 2]));
+    return { foto: d.foto, pele: d.pele || "#d4a382", fundo: d.fundo || "#eeeae4", largura: d.largura, altura: d.altura, unhas, minha: true };
+  }
+  let MINHA = null;
+  try { MINHA = montarMinha(JSON.parse(localStorage.getItem(CHAVE_MINHA) || "null")); } catch (e) { MINHA = null; }
+  const maoAtual = s => (s.mao === "minha" && MINHA) ? MINHA : MAOS[Math.min(+s.mao || 0, MAOS.length - 1)];
+
+  // cores claras/nude ficam um pouco translúcidas como gel de verdade
+  const luzClara = n => { const [r, g, b] = hex2rgb(n.cor); return (0.299 * r + 0.587 * g + 0.114 * b) > 170; };
+
+  const PLACAS = new Map();
+  function placa(u) {
+    if (!u.p) return null;
+    if (!PLACAS.has(u.p)) {
+      const pts = u.p.trim().split(/\s+/).map(t => t.split(",").map(Number));
+      const top = Math.min(...pts.map(q => q[1]));
+      const alto = pts.filter(q => q[1] < top + u.w * 0.25).map(q => q[0]);
+      PLACAS.set(u.p, { d: "M " + pts.map(q => q.join(" ")).join(" L ") + " Z", top, larg: Math.max(...alto) - Math.min(...alto) });
+    }
+    return PLACAS.get(u.p);
+  }
+
+  function maoFotoSVG(s, opt) {
+    const pid = opt.pid || "p", m = opt.mao || maoAtual(s);
+    const comp = byId(COMPRIMENTOS, s.comprimento) || COMPRIMENTOS[1];
+    const href = opt.embed ? (FOTO_DATA[m.foto] || m.foto) : m.foto;
+    const sd = f2(m.unhas[2].w * 0.05);
+    let defs = `<filter id="${pid}sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${sd}"/></filter>
+      <filter id="${pid}sf" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${f2(sd * 0.35)}"/></filter>`;
+    let body = `<image href="${href}" x="0" y="0" width="${m.largura}" height="${m.altura}"/>`;
+    [4, 3, 2, 1, 0].forEach(i => {
+      const u = m.unhas[i], pl0 = placa(u), w = pl0 ? Math.max(u.w, pl0.larg) : u.w;
+      // comprimento: curto = pouco além da ponta natural; cresce a partir do leito (b)
+      const L = u.b + w * (0.15 + (comp.f - 1.15) * 1.1);
+      const plate = placa(u);
+      const nail = nailSVG(s.unhas[i], s.formato, w, L, pid + i, u.b, plate);
+      defs += nail.defs;
+      const sel = opt.interativo && s.sel.includes(i) && s.sel.length < 5;
+      body += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})" class="dedo" data-i="${i}">
+        <path d="${nail.path}" fill="#000" opacity=".35" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.03)} ${f2(w * 0.05)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>
+        ${nail.body}
+        <g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.13 : 0.12}"/></g>
+        ${plate ? "" : `<path d="M ${f2(-w * 0.52)} ${f2(-w * 0.02)} C ${f2(-w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(-w * 0.02)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * 0.035)}" stroke-linecap="round" opacity=".55" filter="url(#${pid}sf)"/>`}
+        ${sel ? `<path d="${nail.path}" fill="none" stroke="#fff" stroke-width="${f2(w * 0.05)}" stroke-dasharray="${f2(w * 0.12)} ${f2(w * 0.07)}" transform="scale(1.12)"/>` : ""}
+      </g>`;
+    });
+    const extra = opt.standalone ? `<defs>${sharedDefs()}</defs>` : "";
+    // enquadra só a região da mão (cabe a unha extra longa)
+    const U = m.unhas, wMed = U[2].w;
+    const topoUnha = Math.min(...U.map(u => u.y - u.b - u.w * (0.15 + 1.3 * 1.1)));
+    let vx0 = Math.max(0, Math.min(...U.map(u => u.x)) - wMed * 2.2);
+    let vx1 = Math.min(m.largura, Math.max(...U.map(u => u.x)) + wMed * 1.6);
+    let vy0 = Math.max(0, topoUnha - wMed * 0.5);
+    let vy1 = Math.min(m.altura, vy0 + (vx1 - vx0) * 1.12);
+    const vb = opt.inteira ? `0 0 ${m.largura} ${m.altura}` : [vx0, vy0, vx1 - vx0, vy1 - vy0].map(Math.round).join(" ");
+    return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
+  }
+
+  function maoSVG(s, opt = {}) {
+    if (MAOS.length) return maoFotoSVG(s, opt);
+    const pid = opt.pid || "p";
+    const bg = opt.bg || "#f6e4e4";
+    const comp = byId(COMPRIMENTOS, s.comprimento) || COMPRIMENTOS[1];
+    const pele = s.pele;
+    let defs = `<linearGradient id="${pid}sk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${mix(pele, "#000", .14)}"/><stop offset=".3" stop-color="${pele}"/>
+      <stop offset=".55" stop-color="${mix(pele, "#fff", .08)}"/><stop offset=".78" stop-color="${pele}"/>
+      <stop offset="1" stop-color="${mix(pele, "#000", .18)}"/></linearGradient>
+      <linearGradient id="${pid}fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${bg}" stop-opacity="0"/><stop offset="1" stop-color="${bg}"/></linearGradient>`;
+    let body = "";
+    [4, 3, 2, 1, 0].forEach(i => {
+      const P = POS[i], w = P.fw * 0.74, L = w * comp.f, bed = Math.min(w, L * 0.72);
+      const top = -bed * 0.9, fw = P.fw;
+      const dedo = `M ${f2(-fw / 2)} 420 L ${f2(-fw / 2)} ${f2(top + fw / 2)} A ${f2(fw / 2)} ${f2(fw * 0.45)} 0 0 1 ${f2(fw / 2)} ${f2(top + fw / 2)} L ${f2(fw / 2)} 420 Z`;
+      const nail = nailSVG(s.unhas[i], s.formato, w, L, pid + i);
+      defs += nail.defs;
+      const sel = opt.interativo && s.sel.includes(i) && s.sel.length < 5;
+      const h = w / 2;
+      body += `<g transform="translate(${P.x} ${P.y}) rotate(${P.a})" class="dedo" data-i="${i}">
+        <path d="${dedo}" fill="url(#${pid}sk)"/>
+        <path d="${nail.path}" fill="#000" opacity=".18" transform="translate(.8 1.6)"/>
+        <path d="M ${f2(-h - 3)} 3 C ${f2(-h - 3)} ${f2(w * 0.42 + 6)} ${f2(h + 3)} ${f2(w * 0.42 + 6)} ${f2(h + 3)} 3" fill="none" stroke="${mix(pele, "#000", .2)}" stroke-opacity=".35" stroke-width="2.2"/>
+        ${nail.body}
+        ${sel ? `<path d="${nail.path}" fill="none" stroke="#c97b84" stroke-width="2.4" stroke-dasharray="5 3" transform="translate(0 -1) scale(1.12)"/>` : ""}
+      </g>`;
+    });
+    body += `<rect x="0" y="270" width="420" height="72" fill="url(#${pid}fade)" pointer-events="none"/>`;
+    const extra = opt.standalone ? `<defs>${sharedDefs()}</defs>` : "";
+    return `<svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
+  }
+
+  // miniatura de uma unha só (para os botões de opção)
+  function miniUnha(n, shape, compF, pid, fixF) {
+    const w = 30, L = w * compF, Lv = w * (fixF || compF);
+    const nail = nailSVG(n, shape, w, L, pid);
+    const vbH = Lv + w * 0.55 + 8;
+    return `<svg viewBox="${-w * 0.8} ${-Lv - 4} ${w * 1.6} ${vbH}" xmlns="http://www.w3.org/2000/svg"><defs>${nail.defs}</defs>${nail.body}</svg>`;
+  }
+
+  // ============================================================
+  //  PREÇO E AVISOS
+  // ============================================================
+  function estimativa(s) {
+    const t = CFG.tecnicas[s.tecnica], sv = CFG.servicos[s.servico], c = CFG.comprimentos[s.comprimento];
+    let preco = t.preco * sv.fator + sv.add + c.preco;
+    let tempo = t.tempo * sv.tFator + sv.tAdd + c.tempo;
+    s.unhas.forEach(n => {
+      const a = CFG.acabamentos[n.acabamento], d = CFG.decoracoes[n.design];
+      preco += a.preco + d.preco + (n.pedrarias ? CFG.pedrarias.preco : 0);
+      tempo += a.tempo + d.tempo + (n.pedrarias ? CFG.pedrarias.tempo : 0);
+    });
+    return { preco, tempo };
+  }
+
+  function avisos(s) {
+    const out = [];
+    const tec = byId(TECNICAS, s.tecnica);
+    if ((s.formato === "stiletto" || s.formato === "bailarina") && s.comprimento === "curto")
+      out.push(`O formato ${byId(FORMATOS, s.formato).nome} fica mais bonito a partir do comprimento médio.`);
+    if (s.tecnica === "tradicional" && s.unhas.some(n => byId(ACABAMENTOS, n.acabamento).gel))
+      out.push("Cromado, olho de gato e holográfico são feitos com gel. Escolha esmaltação em gel ou alongamento.");
+    if (!tec.alonga && s.servico === "manutencao" && s.tecnica !== "banho_gel")
+      out.push("Manutenção é para alongamento ou banho de gel. Para esmaltação, escolha \"Aplicação nova\".");
+    if (s.comprimento === "extra" && s.formato === "quadrado")
+      out.push("Quadrado extra longo exige estrutura reforçada. A profissional vai avaliar na hora.");
+    return out;
+  }
+
+  // ============================================================
+  //  INSPIRAÇÕES PRONTAS
+  // ============================================================
+  const todas = o => [0, 1, 2, 3, 4].map(() => unha(o));
+  const comDestaque = (o, d, dedos = [3]) => [0, 1, 2, 3, 4].map(i => unha(dedos.includes(i) ? Object.assign({}, o, d) : o));
+  const INSP = [
+    { nome: "Francesinha clássica", sub: "Fibra · amendoado", tecnica: "fibra", formato: "amendoado", comprimento: "medio",
+      unhas: todas({ cor: "#f3d6cf", design: "francesinha", cor2: "#ffffff" }) },
+    { nome: "Baby boomer", sub: "Fibra · quadrado arred.", tecnica: "fibra", formato: "squoval", comprimento: "medio",
+      unhas: todas({ cor: "#f1cfc4", design: "baby_boomer", cor2: "#fffaf6" }) },
+    { nome: "Vermelho clássico", sub: "Esmalte em gel · oval", tecnica: "esmalte_gel", formato: "oval", comprimento: "curto",
+      unhas: todas({ cor: "#b3141f" }) },
+    { nome: "Nude com destaque", sub: "Gel · bailarina", tecnica: "gel_molde", formato: "bailarina", comprimento: "longo",
+      unhas: comDestaque({ cor: "#e7b9a8" }, { acabamento: "glitter", pedrarias: true }) },
+    { nome: "Cromado rosé", sub: "Polygel · amendoado", tecnica: "polygel", formato: "amendoado", comprimento: "longo",
+      unhas: todas({ cor: "#e6a1a8", acabamento: "cromado" }) },
+    { nome: "Preto fosco", sub: "Acrílico · stiletto", tecnica: "acrilico", formato: "stiletto", comprimento: "extra",
+      unhas: comDestaque({ cor: "#1d1a1c", acabamento: "matte" }, { design: "linhas", cor2: "#c9a24a" }) },
+    { nome: "Florzinha delicada", sub: "Banho de gel · redondo", tecnica: "banho_gel", formato: "redondo", comprimento: "curto",
+      unhas: comDestaque({ cor: "#f7e3e3" }, { design: "floral", cor2: "#e58aa5" }, [1, 3]) },
+    { nome: "Olho de gato vinho", sub: "Gel · amendoado", tecnica: "gel_molde", formato: "amendoado", comprimento: "longo",
+      unhas: todas({ cor: "#5a0f24", acabamento: "olho_de_gato" }) }
+  ];
+  function aplicarInsp(p) {
+    Object.assign(st, { tecnica: p.tecnica, formato: p.formato, comprimento: p.comprimento, servico: "aplicacao" });
+    st.unhas = p.unhas.map(u => Object.assign({}, u));
+    st.sel = [0, 1, 2, 3, 4];
+  }
+
+  // ============================================================
+  //  QUIZ
+  // ============================================================
+  const QUIZ = [
+    { id: "unhas", q: "Como estão suas unhas hoje?", ops: [
+      ["fracas", "💔", "Fracas, quebram fácil"], ["saudaveis", "💅", "Saudáveis, crescem bem"],
+      ["roidas", "😬", "Roídas ou muito curtinhas"], ["alongadas", "✨", "Já uso alongamento"]] },
+    { id: "maos", q: "Você usa muito as mãos no dia a dia?", sub: "Digitar, limpar a casa, cozinhar, academia, cuidar de criança…", ops: [
+      ["muito", "🏋️", "Muito, minhas mãos não param"], ["medio", "🙂", "Mais ou menos"], ["pouco", "☕", "Pouco"]] },
+    { id: "comp", q: "Qual comprimento você sonha?", ops: [
+      ["curto", "🤏", "Curtinha e prática"], ["medio", "👌", "Média, passando um pouco do dedo"],
+      ["longo", "💃", "Longa e elegante"], ["extra", "👑", "Bem longa, para chamar atenção"]] },
+    { id: "estilo", q: "Qual estilo tem mais a sua cara?", ops: [
+      ["discreta", "🤍", "Discreta e natural"], ["classica", "🌹", "Clássica e elegante"],
+      ["fashion", "🔥", "Ousada e fashion"], ["delicada", "🌸", "Delicada e romântica"]] },
+    { id: "dura", q: "Quanto tempo você quer que dure?", ops: [
+      ["1sem", "📅", "Uma semana já está bom"], ["3sem", "🗓️", "De 2 a 3 semanas"], ["4sem", "💎", "O máximo possível (3 a 4 semanas)"]] }
+  ];
+
+  function recomendar(r) {
+    const porque = [];
+    let comp = r.comp, tecnica, formato, servico = "aplicacao";
+    const precisaAlongar = comp === "longo" || comp === "extra" || r.unhas === "roidas" || r.unhas === "alongadas";
+    if (precisaAlongar) {
+      if (r.unhas === "alongadas") servico = "manutencao";
+      if (comp === "curto" && r.unhas === "roidas") comp = "medio";
+      if (r.maos === "muito" || comp === "extra") {
+        tecnica = "acrilico";
+        porque.push(["Acrílico", r.maos === "muito" ? "você usa muito as mãos e ele é o alongamento mais resistente." : "aguenta bem comprimentos extremos sem quebrar."]);
+      } else if (r.estilo === "discreta" || r.estilo === "delicada") {
+        tecnica = "fibra";
+        porque.push(["Fibra de vidro", "fica fina e leve, parece unha natural, que combina com o seu estilo."]);
+      } else if (r.estilo === "fashion") {
+        tecnica = "gel_molde";
+        porque.push(["Gel", "segura bem formatos marcados e dá um brilho intenso."]);
+      } else {
+        tecnica = "polygel";
+        porque.push(["Polygel", "é leve e resistente ao mesmo tempo, ótimo para o dia a dia."]);
+      }
+      if (r.unhas === "roidas") porque.push(["Alongamento", "cobre a unha roída e ainda ajuda a perder o hábito."]);
+    } else if (r.dura === "1sem") {
+      tecnica = r.unhas === "fracas" ? "banho_gel" : "tradicional";
+      porque.push(tecnica === "banho_gel"
+        ? ["Banho de gel", "suas unhas quebram fácil e ele protege, mesmo sem alongar."]
+        : ["Esmaltação tradicional", "rápida e econômica para quem troca de cor toda semana."]);
+    } else if (r.unhas === "fracas") {
+      tecnica = "banho_gel";
+      porque.push(["Banho de gel", "fortalece a unha natural e ajuda a crescer, sem alongar."]);
+    } else {
+      tecnica = "esmalte_gel";
+      porque.push(["Esmaltação em gel", "brilho de unha feita por semanas, na sua unha natural."]);
+    }
+    if (r.maos === "muito" && comp === "curto") formato = "squoval";
+    else if (r.estilo === "fashion") formato = comp === "curto" ? "quadrado" : (comp === "medio" ? "bailarina" : "stiletto");
+    else if (r.estilo === "discreta") formato = comp === "curto" ? "redondo" : "oval";
+    else if (r.estilo === "classica") formato = comp === "curto" ? "oval" : "amendoado";
+    else formato = comp === "curto" ? "redondo" : "amendoado";
+    if (r.maos === "muito" && (formato === "stiletto" || formato === "bailarina")) formato = "squoval";
+    const fNome = byId(FORMATOS, formato).nome;
+    porque.push([fNome, r.maos === "muito" ? "cantos suaves resistem melhor a quem usa muito as mãos." : byId(FORMATOS, formato).dica]);
+
+    let unhas, ideia;
+    switch (r.estilo) {
+      case "discreta": unhas = todas({ cor: "#f3d6cf" }); ideia = "Nude rosado com brilho: combina com tudo."; break;
+      case "classica": unhas = todas({ cor: "#f3d6cf", design: "francesinha", cor2: "#ffffff" }); ideia = "Francesinha: elegante e atemporal."; break;
+      case "fashion": unhas = comDestaque({ cor: "#1d1a1c" }, { acabamento: "cromado", cor: "#c0c0c8" }); ideia = "Preto com uma unha cromada de destaque."; break;
+      default: unhas = comDestaque({ cor: "#f7c6d0" }, { design: "floral", cor2: "#ffffff", cor: "#f7c6d0" }); ideia = "Rosa bebê com florzinha no anelar.";
+    }
+    porque.push(["Ideia de cor", ideia]);
+    return { tecnica, formato, comprimento: comp, servico, unhas, porque };
+  }
+
+  // ============================================================
+  //  RENDER
+  // ============================================================
+  const app = $("#app");
+  let toastT;
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function render() {
+    salvar();
+    if (st.tela === "quiz") renderQuiz();
+    else if (st.tela === "montador") renderMontador();
+    else if (st.tela === "minhamao") renderMinhaMao();
+    else renderInicio();
+  }
+
+  function renderInicio() {
+    app.innerHTML = `
+      <section class="hero">
+        <div class="hero-mao">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#fbf6f3" })}</div>
+        <h1>Monte a sua unha<br>antes de chegar</h1>
+        <p class="sub">Escolha formato, cor e decoração e mande pronto para o salão. Leva 2 minutinhos.</p>
+      </section>
+      <div class="escolhas">
+        <button class="escolha" data-go="quiz"><span class="ico">💡</span><div><b>Não sei o que quero</b><span>Responda 5 perguntas e eu indico a técnica e o formato ideais para você</span></div></button>
+        <button class="escolha" data-go="montador"><span class="ico">💅</span><div><b>Já sei, quero montar</b><span>Escolha cada detalhe e veja na hora como fica</span></div></button>
+      </div>
+      <h2 class="secao-titulo">Ou comece por uma inspiração</h2>
+      <div class="grid-insp">
+        ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i })}<b>${p.nome}</b><small>${p.sub}</small></button>`).join("")}
+      </div>`;
+    $$("[data-go]", app).forEach(b => b.onclick = () => {
+      if (b.dataset.go === "quiz") st.quiz = { i: 0, r: {} };
+      else st.passo = 0;
+      st.tela = b.dataset.go; render(); scrollTo(0, 0);
+    });
+    $$("[data-insp]", app).forEach(b => b.onclick = () => {
+      aplicarInsp(INSP[+b.dataset.insp]); st.tela = "montador"; st.passo = 3; render(); scrollTo(0, 0);
+      toast("Inspiração aplicada! Agora é só personalizar.");
+    });
+  }
+
+  function renderQuiz() {
+    const z = st.quiz;
+    if (z.i >= QUIZ.length) return renderResultado();
+    const q = QUIZ[z.i];
+    app.innerHTML = `<div class="quiz painel">
+      <div class="barra"><i style="width:${(z.i / QUIZ.length) * 100}%"></i></div>
+      <p class="sub" style="margin:0 0 4px">Pergunta ${z.i + 1} de ${QUIZ.length}</p>
+      <h2>${q.q}</h2>${q.sub ? `<p class="sub">${q.sub}</p>` : `<div style="height:12px"></div>`}
+      <div class="opcoes lista">${q.ops.map(([v, e, t]) => `<button class="op ${z.r[q.id] === v ? "on" : ""}" data-v="${v}"><span class="emo">${e}</span><b>${t}</b></button>`).join("")}</div>
+      <div class="nav"><button class="btn ghost" id="q-voltar">‹ Voltar</button></div>
+    </div>`;
+    $$("[data-v]", app).forEach(b => b.onclick = () => { z.r[q.id] = b.dataset.v; z.i++; render(); });
+    $("#q-voltar").onclick = () => { if (z.i === 0) st.tela = "inicio"; else z.i--; render(); };
+  }
+
+  function renderResultado() {
+    const rec = recomendar(st.quiz.r);
+    const prev = Object.assign({}, st, rec);
+    const e = estimativa(prev);
+    app.innerHTML = `<div class="quiz painel resultado">
+      <div class="barra"><i style="width:100%"></i></div>
+      <h2>Sua unha ideal ✨</h2>
+      <p class="sub">${byId(TECNICAS, rec.tecnica).nome} · ${byId(FORMATOS, rec.formato).nome} · ${byId(COMPRIMENTOS, rec.comprimento).nome}</p>
+      <div class="previa" style="margin-bottom:12px">${maoSVG(prev, { pid: "rs" })}</div>
+      <ul class="porque">${rec.porque.map(([t, d]) => `<li><b>${t}:</b> ${d}</li>`).join("")}</ul>
+      <div class="estimativa" style="margin-top:12px"><div><b>${dinheiro(e.preco)}</b><small>estimativa</small></div><div><b>${horas(e.tempo)}</b><small>duração aprox.</small></div></div>
+      <div class="acoes" style="margin-top:14px">
+        <button class="btn full" id="r-usar">Gostei! Quero personalizar</button>
+        <button class="btn sec full" id="r-refazer">Refazer o quiz</button>
+      </div>
+    </div>`;
+    $("#r-usar").onclick = () => {
+      Object.assign(st, { tecnica: rec.tecnica, formato: rec.formato, comprimento: rec.comprimento, servico: rec.servico });
+      st.unhas = rec.unhas; st.sel = [0, 1, 2, 3, 4]; st.tela = "montador"; st.passo = 3; render(); scrollTo(0, 0);
+    };
+    $("#r-refazer").onclick = () => { st.quiz = { i: 0, r: {} }; render(); };
+  }
+
+  // ---------- montador ----------
+  function renderMontador() {
+    const mostraDedos = st.passo === 3 || st.passo === 4;
+    app.innerHTML = `<div class="montador">
+      <div class="previa-box">
+        <div class="previa" id="previa"></div>
+        <div id="dedos-box"></div>
+        <div class="pele-row">${MAOS.length
+          ? `Tom de pele: ${MAOS.map((m, i) => `<button class="pele ${maoAtual(st) === m ? "on" : ""}" style="background:${m.pele || "#e8b896"}" data-mao="${i}" aria-label="tom de pele"></button>`).join("")}
+             <button class="minha-btn ${MINHA && maoAtual(st) === MINHA ? "on" : ""}" data-minha type="button">${MINHA ? `<img src="${MINHA.foto}" alt="">` : "📷"} Minha mão</button>`
+          : "Tom de pele: " + PELES.map(p => `<button class="pele ${st.pele === p ? "on" : ""}" style="background:${p}" data-pele="${p}" aria-label="tom de pele"></button>`).join("")}</div>
+        ${MINHA && maoAtual(st) === MINHA ? `<div class="pele-row"><button class="link" data-refazer-minha type="button">Trocar ou ajustar a foto da minha mão</button></div>` : ""}
+      </div>
+      <div>
+        <nav class="passos">${PASSOS.map((p, i) => `<button class="passo ${i === st.passo ? "on" : ""} ${i < st.passo ? "ok" : ""}" data-passo="${i}"><span class="n">${i < st.passo ? "✓" : i + 1}</span>${p}</button>`).join("")}</nav>
+        <div class="painel" id="painel"></div>
+      </div>
+    </div>`;
+    renderPrevia();
+    $("#dedos-box").innerHTML = mostraDedos ? dedosHTML() : "";
+    $$("[data-pele]", app).forEach(b => b.onclick = () => { st.pele = b.dataset.pele; render(); });
+    $$("[data-mao]", app).forEach(b => b.onclick = () => { st.mao = +b.dataset.mao; render(); });
+    $$("[data-minha]", app).forEach(b => b.onclick = () => {
+      if (MINHA) { st.mao = "minha"; render(); } else abrirMinhaMao(false);
+    });
+    $$("[data-refazer-minha]", app).forEach(b => b.onclick = () => abrirMinhaMao(true));
+    ligarLuz();
+    $$("[data-passo]", app).forEach(b => b.onclick = () => { st.passo = +b.dataset.passo; render(); });
+    bindDedos();
+    renderPainel();
+  }
+
+  // ============================================================
+  //  MINHA MÃO: a cliente usa a foto da própria mão
+  // ============================================================
+  const DEDOS_NOME = ["Polegar", "Indicador", "Médio", "Anelar", "Mindinho"];
+  const PASSO_TXT = ["Toque em um <b>cantinho da cutícula</b>.", "Agora toque no <b>outro cantinho</b> da cutícula.", "Agora toque na <b>pontinha da unha</b>."];
+  let MM = null; // foto em ajuste: { foto, largura, altura, pts, img }
+
+  function abrirMinhaMao(ajustar) {
+    MM = null;
+    if (ajustar) {
+      try {
+        const d = JSON.parse(localStorage.getItem(CHAVE_MINHA) || "null");
+        if (d) MM = { foto: d.foto, largura: d.largura, altura: d.altura, pts: d.pts.map(p => ({ x: p.x, y: p.y })) };
+      } catch (e) { MM = null; }
+      if (!MM && MINHA) MM = { foto: MINHA.foto, largura: MINHA.largura, altura: MINHA.altura, pts: [] };
+    }
+    st.tela = "minhamao"; render(); scrollTo(0, 0);
+  }
+  function sairMinhaMao() { MM = null; st.tela = "montador"; render(); scrollTo(0, 0); }
+
+  function carregarFotoMao(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onerror = rej;
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = rej;
+        img.onload = () => {
+          const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          res({ foto: cv.toDataURL("image/jpeg", 0.85), largura: cv.width, altura: cv.height });
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // desenho da unha com a bolinha piscando onde tocar
+  function guiaUnha(k) {
+    const pts = [[31, 70], [59, 70], [45, 25]];
+    return `<svg viewBox="0 0 90 112" class="guia-unha" aria-hidden="true">
+      <path d="M16 112 V42 a29 29 0 0 1 58 0 V112 Z" fill="#e8c1a5"/>
+      <path d="M31 70 C31 83 59 83 59 70 L60 36 C59 20 31 20 30 36 Z" fill="#f7e1da" stroke="#c9a091" stroke-width="1.2"/>
+      ${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5.5" class="${i < k ? "ok" : i === k ? "agora" : "falta"}"/>`).join("")}
+    </svg>`;
+  }
+
+  function renderMinhaMao() {
+    if (!MM) {
+      app.innerHTML = `<div class="painel minha">
+        <h2>Use a foto da sua mão 📷</h2>
+        <p class="sub">O design aparece na <b>sua</b> mão, com a sua cor de pele de verdade. A foto fica só no seu celular, não vai para a internet.</p>
+        <ul class="dicas">
+          <li>✋ Mão aberta, dedos um pouco separados, unhas viradas para a câmera</li>
+          <li>🧺 Fundo liso: mesa, parede ou lençol</li>
+          <li>💡 Boa luz, sem flash forte</li>
+          <li>💅 Unha natural ou com esmalte claro</li>
+        </ul>
+        <label class="btn full">Tirar ou escolher foto<input type="file" accept="image/*" id="mm-foto" hidden></label>
+        <button class="btn ghost full" id="mm-voltar">‹ Voltar</button>
+      </div>`;
+      $("#mm-foto").onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        carregarFotoMao(f).then(d => { MM = Object.assign(d, { pts: [] }); render(); })
+          .catch(() => toast("Não consegui abrir essa foto. Tente outra."));
+      };
+      $("#mm-voltar").onclick = sairMinhaMao;
+      return;
+    }
+    if (!MM.img) { MM.img = new Image(); MM.img.src = MM.foto; }
+    const n = MM.pts.length, pronto = n >= 15;
+    const temp = pronto ? montarMinha(MM) : null;
+    const base = temp
+      ? maoFotoSVG(st, { pid: "mm", mao: temp, inteira: true, attrs: 'class="mm-base"' })
+      : `<svg viewBox="0 0 ${MM.largura} ${MM.altura}" class="mm-base"><image href="${MM.foto}" width="${MM.largura}" height="${MM.altura}"/></svg>`;
+    const dedo = Math.floor(n / 3), k = n % 3;
+    app.innerHTML = `<div class="painel minha">
+      <div class="mm-guia">
+        ${pronto ? `<div class="mm-ok">✓</div>` : guiaUnha(k)}
+        <div>${pronto
+          ? `<b>Pronto!</b> Confira as unhas na foto. Se alguma ficou torta, <b>arraste a bolinha</b> para o lugar certo.`
+          : `<small>${DEDOS_NOME[dedo]} · unha ${dedo + 1} de 5</small>${PASSO_TXT[k]}<span class="mm-dica">Errou? É só arrastar a bolinha.</span>`}</div>
+      </div>
+      <div class="mm-area" id="mm-area" style="width:min(100%, calc(68vh * ${f2(MM.largura / MM.altura)}))">
+        ${base}
+        <svg id="mm-svg" class="mm-toque" viewBox="0 0 ${MM.largura} ${MM.altura}"><g id="mm-pts"></g></svg>
+        <canvas id="mm-lupa" class="mm-lupa" width="130" height="130"></canvas>
+      </div>
+      <div class="acoes mm-acoes">
+        ${pronto ? `<button class="btn full" id="mm-usar">Ficou bom, usar minha mão</button>` : ""}
+        <div class="mm-linha">
+          <button class="btn sec" id="mm-desfazer" ${n ? "" : "disabled"}>↶ Desfazer</button>
+          <button class="btn sec" id="mm-trocar">Outra foto</button>
+        </div>
+        <button class="btn ghost full" id="mm-voltar">‹ Voltar sem salvar</button>
+      </div>
+    </div>`;
+    desenharPontos();
+    ligarToques();
+    $("#mm-desfazer").onclick = () => { MM.pts.pop(); renderMinhaMao(); };
+    $("#mm-trocar").onclick = () => { MM = null; renderMinhaMao(); };
+    $("#mm-voltar").onclick = sairMinhaMao;
+    const usar = $("#mm-usar"); if (usar) usar.onclick = salvarMinhaMao;
+  }
+
+  const escTela = () => { const r = $("#mm-svg").getBoundingClientRect(); return MM.largura / (r.width || 1); };
+
+  function desenharPontos() {
+    const g = $("#mm-pts"); if (!g) return;
+    const e = escTela(), r = 8 * e, sw = 2.2 * e;
+    let h = "";
+    for (let i = 0; i < MM.pts.length; i += 3) {
+      const [a, b, c] = MM.pts.slice(i, i + 3);
+      if (a && b) h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="${sw}" opacity=".9"/>`;
+      if (a && b && c) h += `<line x1="${(a.x + b.x) / 2}" y1="${(a.y + b.y) / 2}" x2="${c.x}" y2="${c.y}" stroke="#fff" stroke-width="${sw}" stroke-dasharray="${4 * e} ${3 * e}" opacity=".9"/>`;
+    }
+    MM.pts.forEach((p, i) => {
+      h += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${i % 3 === 2 ? "#7fb6e8" : "#c97b84"}" fill-opacity=".55" stroke="#fff" stroke-width="${sw}"/>`;
+      h += `<circle cx="${p.x}" cy="${p.y}" r="${1.6 * e}" fill="#fff"/>`;
+    });
+    g.innerHTML = h;
+  }
+
+  function ligarToques() {
+    const sv = $("#mm-svg"), area = $("#mm-area");
+    const paraFoto = ev => {
+      const r = sv.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(MM.largura, (ev.clientX - r.left) / r.width * MM.largura)),
+        y: Math.max(0, Math.min(MM.altura, (ev.clientY - r.top) / r.height * MM.altura))
+      };
+    };
+    let arr = -1;
+    sv.onpointerdown = ev => {
+      ev.preventDefault();
+      const q = paraFoto(ev), raio = 16 * escTela();
+      let melhor = -1, d0 = raio;
+      MM.pts.forEach((p, i) => { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < d0) { d0 = d; melhor = i; } });
+      if (melhor < 0) {
+        if (MM.pts.length >= 15) return;
+        MM.pts.push(q); melhor = MM.pts.length - 1;
+      }
+      arr = melhor;
+      try { sv.setPointerCapture(ev.pointerId); } catch (e) { /* ok */ }
+      desenharPontos(); mostrarLupa(ev, MM.pts[arr], area);
+    };
+    sv.onpointermove = ev => {
+      if (arr < 0) return;
+      MM.pts[arr] = paraFoto(ev);
+      desenharPontos(); mostrarLupa(ev, MM.pts[arr], area);
+    };
+    sv.onpointerup = sv.onpointercancel = () => {
+      if (arr < 0) return;
+      arr = -1; $("#mm-lupa").style.display = "none";
+      renderMinhaMao();
+    };
+  }
+
+  // lupa: mostra ampliado o que está embaixo do dedo
+  function mostrarLupa(ev, q, area) {
+    const cv = $("#mm-lupa"); if (!cv || !MM.img || !MM.img.complete) return;
+    const ar = area.getBoundingClientRect(), S = 130, src = S * escTela() / 3;
+    const g = cv.getContext("2d");
+    g.clearRect(0, 0, S, S);
+    g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.clip();
+    g.fillStyle = "#fff"; g.fillRect(0, 0, S, S);
+    g.drawImage(MM.img, q.x - src / 2, q.y - src / 2, src, src, 0, 0, S, S);
+    MM.pts.forEach(p => {
+      if (p === q) return;
+      const sx = (p.x - q.x) / src * S + S / 2, sy = (p.y - q.y) / src * S + S / 2;
+      g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = "rgba(201,123,132,.6)"; g.fill();
+    });
+    g.strokeStyle = "#c97b84"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(S / 2 - 14, S / 2); g.lineTo(S / 2 - 4, S / 2); g.moveTo(S / 2 + 4, S / 2); g.lineTo(S / 2 + 14, S / 2);
+    g.moveTo(S / 2, S / 2 - 14); g.lineTo(S / 2, S / 2 - 4); g.moveTo(S / 2, S / 2 + 4); g.lineTo(S / 2, S / 2 + 14); g.stroke();
+    g.restore();
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke();
+    let top = ev.clientY - ar.top - S - 46;
+    if (top < -ar.top + 4) top = ev.clientY - ar.top + 46;
+    const left = Math.max(0, Math.min(ar.width - S, ev.clientX - ar.left - S / 2));
+    cv.style.display = "block"; cv.style.left = left + "px"; cv.style.top = top + "px";
+  }
+
+  // pega a cor da pele (logo abaixo da cutícula) e do fundo direto da foto
+  function amostrarCores() {
+    try {
+      const k = Math.min(1, 500 / Math.max(MM.largura, MM.altura));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(MM.largura * k); cv.height = Math.round(MM.altura * k);
+      const g = cv.getContext("2d"); g.drawImage(MM.img, 0, 0, cv.width, cv.height);
+      const media = pts => {
+        let r = 0, gg = 0, b = 0, c = 0;
+        pts.forEach(([x, y]) => {
+          const px = Math.round(x * k), py = Math.round(y * k);
+          if (px < 2 || py < 2 || px > cv.width - 3 || py > cv.height - 3) return;
+          const d = g.getImageData(px - 2, py - 2, 5, 5).data;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; c++; }
+        });
+        return c ? rgb2hex(r / c, gg / c, b / c) : null;
+      };
+      const unhas = montarMinha(MM).unhas;
+      const pele = media(unhas.map(u => {
+        const a = u.a * Math.PI / 180, ly = u.w * 0.85;
+        return [u.x - ly * Math.sin(a), u.y + ly * Math.cos(a)];
+      }));
+      const m = 0.04, W = MM.largura, H = MM.altura;
+      const fundo = media([[W * m, H * m], [W * (1 - m), H * m], [W * m, H * (1 - m)], [W * (1 - m), H * (1 - m)]]);
+      return { pele, fundo };
+    } catch (e) { return {}; }
+  }
+
+  function salvarMinhaMao() {
+    const cor = amostrarCores();
+    const d = {
+      foto: MM.foto, largura: MM.largura, altura: MM.altura,
+      pts: MM.pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })),
+      pele: cor.pele || "#d4a382", fundo: cor.fundo || "#eeeae4"
+    };
+    let guardou = true;
+    try { localStorage.setItem(CHAVE_MINHA, JSON.stringify(d)); } catch (e) { guardou = false; }
+    MINHA = montarMinha(d);
+    st.mao = "minha"; MM = null; st.tela = "montador"; render(); scrollTo(0, 0);
+    toast(guardou ? "Pronto! Agora o design aparece na sua mão 💅" : "Pronto! (a foto vale até fechar o app)");
+  }
+
+  function renderPrevia() {
+    const el = $("#previa"); if (!el) return;
+    el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4 });
+    el.style.background = MAOS.length ? (maoAtual(st).fundo || "") : "";
+    if (st.passo === 3 || st.passo === 4)
+      $$(".dedo", el).forEach(g => g.onclick = () => selecionarDedo(+g.dataset.i));
+    aplicarLuz();
+  }
+
+  // ---------- luz em movimento (efeito 3D) ----------
+  let lx = 0, alvo = 0, rafLuz = 0, sensorPedido = false, balancou = false;
+  function aplicarLuz() {
+    $$("#previa .luz").forEach(g => g.setAttribute("transform", `translate(${f2(lx * g.dataset.w * 0.18)} 0)`));
+    const t = `translate(${f2(lx * 0.35)} 0)`;
+    $$("#shared-defs #chrome, #shared-defs #holo").forEach(gr => gr.setAttribute("gradientTransform", t));
+    $$('#previa linearGradient[id$="cat"]').forEach(gr => gr.setAttribute("gradientTransform", `translate(${f2(lx * 0.3)} 0)`));
+  }
+  function moverLuz(v) {
+    alvo = Math.max(-1, Math.min(1, v));
+    if (rafLuz) return;
+    const passo = () => {
+      lx += (alvo - lx) * 0.18;
+      aplicarLuz();
+      rafLuz = Math.abs(alvo - lx) > 0.005 ? requestAnimationFrame(passo) : 0;
+    };
+    rafLuz = requestAnimationFrame(passo);
+  }
+  function ligarLuz() {
+    const el = $("#previa"); if (!el) return;
+    el.onpointermove = e => { const r = el.getBoundingClientRect(); moverLuz(((e.clientX - r.left) / r.width) * 2 - 1); };
+    el.onpointerdown = () => {
+      if (sensorPedido) return; sensorPedido = true;
+      const D = window.DeviceOrientationEvent;
+      if (D && typeof D.requestPermission === "function") D.requestPermission().catch(() => {});
+    };
+    if (!balancou) { // balança a luz uma vez para a cliente perceber o efeito
+      balancou = true;
+      const t0 = performance.now();
+      const anima = now => {
+        const k = (now - t0) / 1800;
+        if (k >= 1 || !$("#previa")) { moverLuz(0); return; }
+        lx = alvo = Math.sin(k * Math.PI * 2) * 0.8; aplicarLuz();
+        requestAnimationFrame(anima);
+      };
+      requestAnimationFrame(anima);
+    }
+  }
+  window.addEventListener("deviceorientation", e => {
+    if (e.gamma == null || !$("#previa")) return;
+    moverLuz(e.gamma / 25);
+  });
+
+  function dedosHTML() {
+    const todasSel = st.sel.length === 5;
+    return `<div class="dedos"><span class="dedos-label">Toque na unha ou escolha abaixo qual você está pintando:</span>
+      <button class="chip ${todasSel ? "on" : ""}" data-dedo="todas">Todas</button>
+      ${DEDOS.map((d, i) => `<button class="chip ${!todasSel && st.sel.includes(i) ? "on" : ""}" data-dedo="${i}">${d}</button>`).join("")}</div>`;
+  }
+  function bindDedos() {
+    $$("[data-dedo]", app).forEach(b => b.onclick = () => {
+      if (b.dataset.dedo === "todas") st.sel = [0, 1, 2, 3, 4];
+      else selecionarDedo(+b.dataset.dedo, true);
+      render();
+    });
+  }
+  function selecionarDedo(i, semRender) {
+    if (st.sel.length === 5) st.sel = [i];
+    else if (st.sel.includes(i)) { st.sel = st.sel.filter(x => x !== i); if (!st.sel.length) st.sel = [0, 1, 2, 3, 4]; }
+    else st.sel = st.sel.concat(i).sort();
+    if (!semRender) render();
+  }
+  const atual = () => st.unhas[st.sel[0]];
+  function setUnhas(patch) { st.sel.forEach(i => Object.assign(st.unhas[i], patch)); }
+
+  function nav(proxTxt = "Próximo ›") {
+    return `<div class="nav">
+      <button class="btn ghost" data-nav="-1">‹ ${st.passo === 0 ? "Início" : "Voltar"}</button>
+      ${st.passo < PASSOS.length - 1 ? `<button class="btn" data-nav="1">${proxTxt}</button>` : ""}
+    </div>`;
+  }
+  function avisosHTML() { return avisos(st).map(a => `<div class="aviso">⚠️ <span>${a}</span></div>`).join(""); }
+
+  function renderPainel() {
+    const p = $("#painel");
+    const fn = [painelTecnica, painelFormato, painelComprimento, painelCor, painelDecoracao, painelEnviar][st.passo];
+    p.innerHTML = fn();
+    $$("[data-nav]", p).forEach(b => b.onclick = () => {
+      const d = +b.dataset.nav;
+      if (st.passo === 0 && d < 0) st.tela = "inicio"; else st.passo += d;
+      render();
+      if (innerWidth < 860) $(".passos") && $(".passos").scrollIntoView({ block: "nearest" });
+    });
+    bindPainel(p);
+  }
+
+  function painelTecnica() {
+    return `<h2>Qual técnica?</h2><p class="sub">Não sabe a diferença? Leia a descrição de cada uma, ou faça o quiz na tela inicial.</p>
+      <div class="seg">${SERVICOS.map(s => `<button class="${st.servico === s.id ? "on" : ""}" data-servico="${s.id}">${s.nome}</button>`).join("")}</div>
+      <div class="opcoes lista">${TECNICAS.map(t => `<button class="op ${st.tecnica === t.id ? "on" : ""}" data-tecnica="${t.id}">
+        <b>${t.nome}${t.alonga ? `<span class="tag">alonga</span>` : `<span class="tag cinza">unha natural</span>`}</b>
+        <small>${t.desc}</small>
+        <span class="preco">a partir de ${dinheiro(CFG.tecnicas[t.id].preco)} · ~${horas(CFG.tecnicas[t.id].tempo)}</span></button>`).join("")}</div>
+      ${avisosHTML()}${nav()}`;
+  }
+
+  function painelFormato() {
+    const n = unha({ cor: "#f1cfc4" });
+    return `<h2>Qual formato?</h2><p class="sub">O formato muda totalmente o visual da mão.</p>
+      <div class="opcoes">${FORMATOS.map(f => `<button class="op ${st.formato === f.id ? "on" : ""}" data-formato="${f.id}">
+        ${miniUnha(n, f.id, 1.6, "fm" + f.id)}<b>${f.nome}</b><small>${f.dica}</small></button>`).join("")}</div>
+      ${avisosHTML()}${nav()}`;
+  }
+
+  function painelComprimento() {
+    const tec = byId(TECNICAS, st.tecnica);
+    const n = unha({ cor: "#f1cfc4" });
+    return `<h2>Qual comprimento?</h2><p class="sub">Medido a partir da ponta do dedo.</p>
+      <div class="opcoes">${COMPRIMENTOS.map(c => {
+        const bloq = !tec.alonga && (c.id === "longo" || c.id === "extra");
+        const ex = CFG.comprimentos[c.id].preco;
+        return `<button class="op ${st.comprimento === c.id ? "on" : ""}" data-comprimento="${c.id}" ${bloq ? "disabled" : ""}>
+          ${miniUnha(n, st.formato, c.f, "cp" + c.id, 2.45)}<b>${c.nome}</b><small>${bloq ? "Precisa de alongamento" : c.dica}</small>
+          ${ex ? `<span class="preco">+ ${dinheiro(ex)}</span>` : ""}</button>`;
+      }).join("")}</div>
+      ${!tec.alonga ? `<div class="dica">💡 ${tec.nome} é feito na sua unha natural. Para longo ou extra longo, volte e escolha um alongamento (fibra, gel, acrílico ou polygel).</div>` : ""}
+      ${avisosHTML()}${nav()}`;
+  }
+
+  function painelCor() {
+    const u = atual();
+    const quem = st.sel.length === 5 ? "todas as unhas" : st.sel.map(i => DEDOS[i].toLowerCase()).join(", ");
+    return `<h2>Cor e acabamento</h2><p class="sub">Pintando: <b>${quem}</b></p>
+      <div class="atalhos">
+        <button class="chip" data-atalho="anelar">✨ Unha de destaque no anelar</button>
+        <button class="chip" data-atalho="copiar">Copiar para todas</button>
+      </div>
+      ${PALETAS.map(p => `<div class="grupo-cor"><small>${p.nome}</small><div class="cores">
+        ${p.cores.map(([h, nm]) => `<button class="cor ${u.cor === h ? "on" : ""}" style="background:${h}" data-cor="${h}" title="${nm}" aria-label="${nm}"></button>`).join("")}
+      </div></div>`).join("")}
+      <div class="grupo-cor"><small>Outra cor</small><div class="cores">
+        <label class="cor cor-custom ${NOME_COR[u.cor] ? "" : "on"}" title="Escolher outra cor"><input type="color" id="cor-livre" value="${u.cor}"></label>
+      </div></div>
+      <h3>Acabamento</h3>
+      <div class="opcoes">${ACABAMENTOS.map(a => {
+        const ex = CFG.acabamentos[a.id].preco;
+        return `<button class="op ${u.acabamento === a.id ? "on" : ""}" data-acabamento="${a.id}">
+          ${miniUnha(Object.assign({}, u, { acabamento: a.id, design: "nenhum", pedrarias: false }), "amendoado", 1.6, "ac" + a.id)}
+          <b>${a.nome}</b>${ex ? `<span class="preco">+ ${dinheiro(ex)}/unha</span>` : ""}</button>`;
+      }).join("")}</div>
+      ${avisosHTML()}${nav()}`;
+  }
+
+  function painelDecoracao() {
+    const u = atual();
+    const quem = st.sel.length === 5 ? "todas as unhas" : st.sel.map(i => DEDOS[i].toLowerCase()).join(", ");
+    const cores2 = ["#ffffff", "#f6f1e9", "#1d1a1c", "#c9a24a", "#c0c0c8", "#d7a08f", "#e58aa5", "#b3141f", "#f7c6d0", "#9fc5e8", "#c9b3e6", "#b7d7b0"];
+    return `<h2>Decoração</h2><p class="sub">Decorando: <b>${quem}</b></p>
+      <div class="atalhos">
+        <button class="chip" data-atalho="anelar">✨ Só no anelar</button>
+        <button class="chip" data-atalho="anelar-ind">Anelar + indicador</button>
+        <button class="chip" data-atalho="copiar">Copiar para todas</button>
+      </div>
+      <div class="opcoes">${DECORACOES.map(d => {
+        const ex = CFG.decoracoes[d.id].preco;
+        return `<button class="op ${u.design === d.id ? "on" : ""}" data-design="${d.id}">
+          ${miniUnha(Object.assign({}, u, { design: d.id, pedrarias: false, cor2: d.id === "nenhum" ? u.cor2 : (u.cor2 === u.cor ? "#ffffff" : u.cor2) }), "amendoado", 1.6, "dc" + d.id)}
+          <b>${d.nome}</b>${ex ? `<span class="preco">+ ${dinheiro(ex)}/unha</span>` : ""}</button>`;
+      }).join("")}</div>
+      ${u.design !== "nenhum" ? `<h3>Cor da decoração</h3><div class="cores">
+        ${cores2.map(h => `<button class="cor ${u.cor2 === h ? "on" : ""}" style="background:${h}" data-cor2="${h}" aria-label="${nomeCor(h)}"></button>`).join("")}
+        <label class="cor cor-custom" title="Outra cor"><input type="color" id="cor2-livre" value="${u.cor2}"></label></div>` : ""}
+      <h3>Extras</h3>
+      <button class="toggle ${u.pedrarias ? "on" : ""}" data-pedrarias><span><b>Pedrarias (strass)</b><br><small style="color:var(--ink-2)">Pedrinhas perto da cutícula · + ${dinheiro(CFG.pedrarias.preco)}/unha</small></span><span class="sw"></span></button>
+      ${avisosHTML()}${nav("Ver resumo ›")}`;
+  }
+
+  // agrupa unhas iguais para o resumo
+  function gruposUnhas() {
+    const g = [];
+    st.unhas.forEach((u, i) => {
+      const k = JSON.stringify(u);
+      const ex = g.find(x => x.k === k);
+      ex ? ex.dedos.push(DEDOS[i]) : g.push({ k, u, dedos: [DEDOS[i]] });
+    });
+    return g.map(({ u, dedos }) => {
+      let t = nomeCor(u.cor) + " · " + byId(ACABAMENTOS, u.acabamento).nome;
+      if (u.design !== "nenhum") t += " · " + byId(DECORACOES, u.design).nome + " (" + nomeCor(u.cor2) + ")";
+      if (u.pedrarias) t += " · pedrarias";
+      return { dedos: dedos.length === 5 ? "Todas as unhas" : dedos.join(", "), t };
+    });
+  }
+
+  function painelEnviar() {
+    const e = estimativa(st), c = st.cliente;
+    const linhas = [
+      ["Serviço", byId(SERVICOS, st.servico).nome],
+      ["Técnica", byId(TECNICAS, st.tecnica).nome],
+      ["Formato", byId(FORMATOS, st.formato).nome],
+      ["Comprimento", byId(COMPRIMENTOS, st.comprimento).nome]
+    ].concat(gruposUnhas().map(g => [g.dedos, g.t]));
+    return `<h2>Resumo e envio</h2><p class="sub">Confira tudo e mande para o salão.</p>
+      ${avisosHTML()}
+      <div class="resumo">${linhas.map(([a, b]) => `<div class="resumo-linha"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("")}</div>
+      <div class="estimativa"><div><b>${dinheiro(e.preco)}</b><small>estimativa</small></div><div><b>${horas(e.tempo)}</b><small>duração aprox.</small></div></div>
+      <p class="obs-preco">Valor aproximado. A profissional confirma o preço final ao avaliar suas unhas.</p>
+      <label class="campo"><span>Seu nome *</span><input id="f-nome" value="${esc(c.nome)}" placeholder="Como podemos te chamar?" autocomplete="name"></label>
+      <div class="duas">
+        <label class="campo"><span>Dia preferido</span><input id="f-data" type="date" value="${esc(c.data)}"></label>
+        <label class="campo"><span>Horário</span><input id="f-hora" type="time" value="${esc(c.hora)}"></label>
+      </div>
+      <label class="campo"><span>Observações</span><textarea id="f-obs" placeholder="Ex.: tenho alergia a…, quero a francesinha bem fininha…">${esc(c.obs)}</textarea></label>
+      <div class="campo"><span>Foto de referência (opcional)</span>
+        <div class="foto-ref">${st.foto ? `<img src="${st.foto}" alt="referência">` : ""}
+          <label class="btn sec" style="padding:10px 16px">📷 ${st.foto ? "Trocar foto" : "Adicionar foto"}<input id="f-foto" type="file" accept="image/*" hidden></label>
+          ${st.foto ? `<button class="btn ghost" id="f-foto-rm">Remover</button>` : ""}</div></div>
+      <div class="acoes">
+        <button class="btn zap full" id="enviar">Enviar pelo WhatsApp</button>
+        <button class="btn sec full" id="baixar">Baixar imagem do meu design</button>
+        <button class="btn ghost full" id="recomecar">Recomeçar do zero</button>
+      </div>
+      ${nav()}`;
+  }
+
+  function bindPainel(p) {
+    const on = (sel, fn) => $$(sel, p).forEach(b => b.onclick = () => fn(b));
+    on("[data-servico]", b => { st.servico = b.dataset.servico; render(); });
+    on("[data-tecnica]", b => {
+      st.tecnica = b.dataset.tecnica;
+      const t = byId(TECNICAS, st.tecnica);
+      if (!t.alonga && (st.comprimento === "longo" || st.comprimento === "extra")) {
+        st.comprimento = "medio"; toast("Comprimento ajustado para médio: essa técnica não alonga.");
+      }
+      render();
+    });
+    on("[data-formato]", b => { st.formato = b.dataset.formato; render(); });
+    on("[data-comprimento]", b => { st.comprimento = b.dataset.comprimento; render(); });
+    on("[data-cor]", b => { setUnhas({ cor: b.dataset.cor }); render(); });
+    on("[data-cor2]", b => { setUnhas({ cor2: b.dataset.cor2 }); render(); });
+    on("[data-acabamento]", b => { setUnhas({ acabamento: b.dataset.acabamento }); render(); });
+    on("[data-design]", b => {
+      const u = atual(), patch = { design: b.dataset.design };
+      if (u.cor2 === u.cor) patch.cor2 = "#ffffff";
+      if (b.dataset.design === "baby_boomer" && !NOME_COR[u.cor]) patch.cor2 = "#fffaf6";
+      setUnhas(patch); render();
+    });
+    on("[data-pedrarias]", () => { setUnhas({ pedrarias: !atual().pedrarias }); render(); });
+    on("[data-atalho]", b => {
+      const a = b.dataset.atalho;
+      if (a === "copiar") { const u = Object.assign({}, atual()); st.unhas = st.unhas.map(() => Object.assign({}, u)); st.sel = [0, 1, 2, 3, 4]; toast("Copiado para todas as unhas"); }
+      else { st.sel = a === "anelar" ? [3] : [1, 3]; toast(a === "anelar" ? "Agora você está editando só o anelar" : "Editando anelar e indicador"); }
+      render();
+    });
+    // cor livre: atualiza a prévia ao arrastar e o painel ao soltar
+    [["#cor-livre", "cor"], ["#cor2-livre", "cor2"]].forEach(([id, k]) => {
+      const inp = $(id, p); if (!inp) return;
+      inp.oninput = () => { setUnhas({ [k]: inp.value }); salvar(); renderPrevia(); };
+      inp.onchange = () => render();
+    });
+    // formulário
+    [["#f-nome", "nome"], ["#f-data", "data"], ["#f-hora", "hora"], ["#f-obs", "obs"]].forEach(([id, k]) => {
+      const inp = $(id, p); if (inp) inp.oninput = () => { st.cliente[k] = inp.value; salvar(); };
+    });
+    const foto = $("#f-foto", p);
+    if (foto) foto.onchange = () => {
+      const f = foto.files[0]; if (!f) return;
+      reduzirImagem(f, 900).then(url => { st.foto = url; render(); });
+    };
+    const rm = $("#f-foto-rm", p); if (rm) rm.onclick = () => { st.foto = ""; render(); };
+    const env = $("#enviar", p); if (env) env.onclick = enviar;
+    const bx = $("#baixar", p); if (bx) bx.onclick = () => gerarImagem().then(bl => baixar(bl));
+    const rc = $("#recomecar", p); if (rc) rc.onclick = () => { if (confirm("Apagar seu design e começar de novo?")) { st = novoEstado(); render(); scrollTo(0, 0); } };
+  }
+
+  function reduzirImagem(file, max) {
+    return new Promise(res => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const s = Math.min(1, max / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas"); cv.width = img.width * s; cv.height = img.height * s;
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // ============================================================
+  //  IMAGEM + WHATSAPP
+  // ============================================================
+  function textoPedido() {
+    const e = estimativa(st), c = st.cliente;
+    const L = [];
+    L.push(`Olá! Montei minha unha pelo app 💅`);
+    if (c.nome) L.push(`*Nome:* ${c.nome}`);
+    if (c.data || c.hora) {
+      const d = c.data ? c.data.split("-").reverse().join("/") : "";
+      L.push(`*Quando:* ${[d, c.hora].filter(Boolean).join(" às ")}`);
+    }
+    L.push("");
+    L.push(`*Serviço:* ${byId(SERVICOS, st.servico).nome}`);
+    L.push(`*Técnica:* ${byId(TECNICAS, st.tecnica).nome}`);
+    L.push(`*Formato:* ${byId(FORMATOS, st.formato).nome}`);
+    L.push(`*Comprimento:* ${byId(COMPRIMENTOS, st.comprimento).nome}`);
+    gruposUnhas().forEach(g => L.push(`• _${g.dedos}:_ ${g.t}`));
+    L.push("");
+    L.push(`*Estimativa:* ${dinheiro(e.preco)} · ${horas(e.tempo)}`);
+    if (c.obs) L.push(`*Obs.:* ${c.obs}`);
+    return L.join("\n");
+  }
+
+  function quebrar(txt, max) {
+    const out = []; let linha = "";
+    txt.split(" ").forEach(p => {
+      if ((linha + " " + p).trim().length > max) { out.push(linha); linha = p; }
+      else linha = (linha + " " + p).trim();
+    });
+    if (linha) out.push(linha);
+    return out;
+  }
+
+  function gerarImagem() {
+    const W = 1080, Hh = 1350, bg = "#fbf6f3";
+    const temFoto = !!st.foto;
+    const maxC = temFoto ? 40 : 58;
+    const linhas = [];
+    linhas.push(["b", `${byId(TECNICAS, st.tecnica).nome} · ${byId(SERVICOS, st.servico).nome}`]);
+    linhas.push(["n", `${byId(FORMATOS, st.formato).nome} · ${byId(COMPRIMENTOS, st.comprimento).nome}`]);
+    gruposUnhas().forEach(g => quebrar(`${g.dedos}: ${g.t}`, maxC).forEach((l, i) => linhas.push([i ? "n" : "n", l])));
+    const e = estimativa(st);
+    linhas.push(["r", `Estimativa: ${dinheiro(e.preco)} · ${horas(e.tempo)}`]);
+    if (st.cliente.nome) linhas.push(["n", `Cliente: ${st.cliente.nome}`]);
+    const mao = maoSVG(st, { pid: "ex", bg: "#f6e4e4", embed: true }).replace("<svg ", `<svg x="80" y="190" width="920" height="745" preserveAspectRatio="xMidYMin slice" `);
+    let txt = "", y = 1010;
+    linhas.slice(0, 9).forEach(([tipo, l]) => {
+      const fw = tipo === "b" ? 700 : 400, col = tipo === "r" ? "#a85c66" : "#3a2a2f";
+      txt += `<text x="90" y="${y}" font-family="Georgia, serif" font-size="${tipo === "b" ? 34 : 28}" font-weight="${fw}" fill="${col}">${esc(l)}</text>`;
+      y += tipo === "b" ? 46 : 40;
+    });
+    const fotoSVG = temFoto ? `<text x="990" y="1000" text-anchor="end" font-family="Arial" font-size="22" fill="#7a6a6f">Referência</text>
+      <clipPath id="fr"><rect x="740" y="1015" width="250" height="250" rx="20"/></clipPath>
+      <image href="${st.foto}" x="740" y="1015" width="250" height="250" preserveAspectRatio="xMidYMid slice" clip-path="url(#fr)"/>` : "";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">
+      <defs>${sharedDefs()}</defs>
+      <rect width="${W}" height="${Hh}" fill="${bg}"/>
+      <text x="540" y="95" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#a85c66">${esc(CFG.nome)}</text>
+      <text x="540" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#7a6a6f">Meu design de unhas</text>
+      <rect x="80" y="190" width="920" height="745" rx="36" fill="#f6e4e4"/>
+      <clipPath id="cl"><rect x="80" y="190" width="920" height="745" rx="36"/></clipPath>
+      <g clip-path="url(#cl)">${mao}</g>
+      ${txt}${fotoSVG}
+    </svg>`;
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement("canvas"); cv.width = W; cv.height = Hh;
+        cv.getContext("2d").drawImage(img, 0, 0);
+        cv.toBlob(b => b ? res(b) : rej(new Error("falha ao gerar imagem")), "image/png");
+      };
+      img.onerror = rej;
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+
+  function baixar(blob) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "meu-design-de-unhas.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Imagem salva!");
+  }
+
+  async function enviar() {
+    if (!st.cliente.nome.trim()) { toast("Escreva seu nome antes de enviar 😊"); $("#f-nome").focus(); return; }
+    const texto = textoPedido();
+    let blob = null;
+    try { blob = await gerarImagem(); } catch (e) { /* segue só com o texto */ }
+    const arquivo = blob ? new File([blob], "meu-design-de-unhas.png", { type: "image/png" }) : null;
+    // celular: compartilha imagem + texto direto (a cliente escolhe o WhatsApp)
+    if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      try {
+        await navigator.share({ files: [arquivo], text: texto, title: "Meu design de unhas" });
+        return;
+      } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    // computador / sem suporte: baixa a imagem e abre o WhatsApp com o texto
+    if (blob) baixar(blob);
+    const url = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(texto + (blob ? "\n\n(vou mandar a imagem do design em seguida)" : ""))}`;
+    window.open(url, "_blank");
+  }
+
+  // ============================================================
+  //  INÍCIO
+  // ============================================================
+  $("#shared-defs").innerHTML = `<defs>${sharedDefs()}</defs>`;
+  $("#salao-nome").textContent = CFG.nome;
+  $("#salao-slogan").textContent = CFG.slogan;
+  document.title = CFG.nome + " · Monte sua unha";
+  $("#btn-home").onclick = () => { st.tela = "inicio"; render(); scrollTo(0, 0); };
+  render();
+})();
