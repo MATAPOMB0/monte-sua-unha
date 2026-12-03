@@ -111,10 +111,13 @@
     const salvo = JSON.parse(localStorage.getItem("monte-sua-unha") || "null");
     if (salvo && salvo.unhas) st = Object.assign(novoEstado(), salvo);
   } catch (e) { /* ignora */ }
-  const salvar = () => {
+  let salvarT = 0;
+  const salvar = () => { clearTimeout(salvarT); salvarT = setTimeout(salvarJa, 400); };
+  const salvarJa = () => {
     try { localStorage.setItem("monte-sua-unha", JSON.stringify(st)); }
     catch (e) { st.foto = ""; try { localStorage.setItem("monte-sua-unha", JSON.stringify(st)); } catch (e2) {} }
   };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) salvarJa(); });
 
   // ============================================================
   //  CORES / UTIL
@@ -202,6 +205,8 @@
 
   // desenha uma unha (coordenadas locais: cutícula em y=0, ponta em y=-L)
   // plate (opcional): contorno real da unha na foto -> base/cutícula perfeitas
+  let LUZ_FORA = null;  // quando é uma lista, o reflexo vai para uma camada leve separada
+  let LEVE = false;     // miniaturas: sem desfoque/sombra (muito mais rápido)
   function nailSVG(n, shape, w, L, pid, bedOv, plate) {
     const bed = bedOv ? Math.min(bedOv, L * 0.85) : Math.min(w, L * 0.72);
     const path = nailPath(shape, w, L);
@@ -215,7 +220,7 @@
         <clipPath id="${pid}up2"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + plate.top)}"/></clipPath>
         <filter id="${pid}mf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${f2(Math.max(0.35, w * 0.011))}"/></filter>
         <mask id="${pid}c" maskUnits="userSpaceOnUse" x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 2 * w + 20)}">
-          <g filter="url(#${pid}mf)"><path d="${plate.d}" fill="#fff"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
+          <g ${LEVE ? "" : `filter="url(#${pid}mf)"`}><path d="${plate.d}" fill="#fff"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
       recorte = `mask="url(#${pid}c)"`;
       contorno = `<path d="${path}" fill="none" stroke="rgba(60,30,30,.12)" stroke-width="${f2(Math.max(0.5, w * 0.012))}" clip-path="url(#${pid}up2)"/>`;
     } else {
@@ -318,10 +323,10 @@
       <stop offset="0" stop-color="#3a1f14" stop-opacity="${plate ? 0.16 : 0.28}"/><stop offset="1" stop-color="#3a1f14" stop-opacity="0"/></linearGradient>`;
     b += `<rect x="${f2(-w)}" y="${f2(-w * 0.2)}" width="${f2(w * 2)}" height="${f2(w * 0.7)}" fill="url(#${pid}cut)"/>`;
     if (n.acabamento !== "matte")
-      b += `<g class="luz" data-w="${f2(w)}">`
+      (LUZ_FORA || { push: t => (b += t) }).push(`<g class="luz" data-w="${f2(w)}">`
         + `<rect x="${f2(-w * 0.36)}" y="${f2(-L * 0.95)}" width="${f2(w * 0.26)}" height="${f2(L * 0.9)}" rx="${f2(w * 0.13)}" fill="url(#streak)" opacity=".22"/>`
         + `<rect x="${f2(-w * 0.25)}" y="${f2(-L * 0.9)}" width="${f2(w * 0.075)}" height="${f2(L * 0.78)}" rx="${f2(w * 0.04)}" fill="url(#streak)" opacity=".85"/>`
-        + `<ellipse cx="${f2(w * 0.2)}" cy="${f2(-L * 0.82)}" rx="${f2(w * 0.04)}" ry="${f2(w * 0.08)}" fill="#fff" opacity=".4"/></g>`;
+        + `<ellipse cx="${f2(w * 0.2)}" cy="${f2(-L * 0.82)}" rx="${f2(w * 0.04)}" ry="${f2(w * 0.08)}" fill="#fff" opacity=".4"/></g>`);
     // espessura da ponta (borda clara do alongamento)
     defs += `<linearGradient id="${pid}edge" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(-bed)}" x2="0" y2="${f2(-L)}">
       <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>`;
@@ -389,18 +394,25 @@
     let defs = `<filter id="${pid}sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${sd}"/></filter>
       <filter id="${pid}sf" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${f2(sd * 0.35)}"/></filter>`;
     let body = `<image href="${href}" x="0" y="0" width="${m.largura}" height="${m.altura}"/>`;
+    let luzes = "";
+    LEVE = !!opt.leve;
     [4, 3, 2, 1, 0].forEach(i => {
       const u = m.unhas[i], pl0 = placa(u), w = pl0 ? Math.max(u.w, pl0.larg) : u.w;
       // comprimento: curto = pouco além da ponta natural; cresce a partir do leito (b)
       const L = u.b + w * (0.15 + (comp.f - 1.15) * 1.1);
       const plate = placa(u);
+      if (opt.luzFora) LUZ_FORA = [];
       const nail = nailSVG(s.unhas[i], s.formato, w, L, pid + i, u.b, plate);
+      if (LUZ_FORA) {
+        if (LUZ_FORA.length) luzes += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})"><clipPath id="${pid}${i}lz"><path d="${nail.path}"/></clipPath><g clip-path="url(#${pid}${i}lz)">${LUZ_FORA.join("")}</g></g>`;
+        LUZ_FORA = null;
+      }
       defs += nail.defs;
       const sel = opt.interativo && s.sel.includes(i) && s.sel.length < 5;
       body += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})" class="dedo" data-i="${i}">
-        <path d="${nail.path}" fill="#000" opacity=".35" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.03)} ${f2(w * 0.05)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>
+        ${opt.leve ? "" : `<path d="${nail.path}" fill="#000" opacity=".35" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.03)} ${f2(w * 0.05)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
         ${nail.body}
-        <g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.13 : 0.12}"/></g>
+        ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.13 : 0.12}"/></g>`}
         ${plate ? "" : `<path d="M ${f2(-w * 0.52)} ${f2(-w * 0.02)} C ${f2(-w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(-w * 0.02)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * 0.035)}" stroke-linecap="round" opacity=".55" filter="url(#${pid}sf)"/>`}
         ${sel ? `<path d="${nail.path}" fill="none" stroke="#fff" stroke-width="${f2(w * 0.05)}" stroke-dasharray="${f2(w * 0.12)} ${f2(w * 0.07)}" transform="scale(1.12)"/>` : ""}
       </g>`;
@@ -414,7 +426,12 @@
     let vy0 = Math.max(0, topoUnha - wMed * 0.5);
     let vy1 = Math.min(m.altura, vy0 + (vx1 - vx0) * 1.12);
     const vb = opt.inteira ? `0 0 ${m.largura} ${m.altura}` : [vx0, vy0, vx1 - vx0, vy1 - vy0].map(Math.round).join(" ");
-    return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
+    LEVE = false;
+    const svg = `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
+    if (!opt.luzFora) return svg;
+    // palco: foto pesada parada + camada de luz leve por cima (só ela redesenha ao mexer)
+    const [, , vw, vh] = vb.split(" ").map(Number);
+    return `<div class="palco" style="--ar:${f2(vw / vh)}">${svg}<svg class="camada-luz" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${luzes}</svg></div>`;
   }
 
   function maoSVG(s, opt = {}) {
@@ -601,6 +618,7 @@
 
   function render() {
     salvar();
+    app.classList.remove("tela-entra"); void app.offsetWidth; app.classList.add("tela-entra");
     if (st.tela === "quiz") renderQuiz();
     else if (st.tela === "montador") renderMontador();
     else if (st.tela === "minhamao") renderMinhaMao();
@@ -610,7 +628,7 @@
   function renderInicio() {
     app.innerHTML = `
       <section class="hero">
-        <div class="hero-mao">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#fbf6f3" })}</div>
+        <div class="hero-mao">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#fbf6f3", leve: true })}</div>
         <h1>Monte a sua unha<br>antes de chegar</h1>
         <p class="sub">Escolha formato, cor e decoração e mande pronto para o salão. Leva 2 minutinhos.</p>
       </section>
@@ -620,7 +638,7 @@
       </div>
       <h2 class="secao-titulo">Ou comece por uma inspiração</h2>
       <div class="grid-insp">
-        ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i })}<b>${p.nome}</b><small>${p.sub}</small></button>`).join("")}
+        ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i, leve: true })}<b>${p.nome}</b><small>${p.sub}</small></button>`).join("")}
       </div>`;
     $$("[data-go]", app).forEach(b => b.onclick = () => {
       if (b.dataset.go === "quiz") st.quiz = { i: 0, r: {} };
@@ -692,13 +710,13 @@
     renderPrevia();
     $("#dedos-box").innerHTML = mostraDedos ? dedosHTML() : "";
     $$("[data-pele]", app).forEach(b => b.onclick = () => { st.pele = b.dataset.pele; render(); });
-    $$("[data-mao]", app).forEach(b => b.onclick = () => { st.mao = +b.dataset.mao; render(); });
+    $$("[data-mao]", app).forEach(b => b.onclick = () => { const era = !!MINHA && maoAtual(st) === MINHA; st.mao = +b.dataset.mao; if (era) render(); else { marcarPele(); atualizar(); } });
     $$("[data-minha]", app).forEach(b => b.onclick = () => {
       if (MINHA) { st.mao = "minha"; render(); } else abrirMinhaMao(false);
     });
     $$("[data-refazer-minha]", app).forEach(b => b.onclick = () => abrirMinhaMao(true));
     ligarLuz();
-    $$("[data-passo]", app).forEach(b => b.onclick = () => { st.passo = +b.dataset.passo; render(); });
+    $$("[data-passo]", app).forEach(b => b.onclick = () => { st.passo = +b.dataset.passo; atualizar(true); });
     bindDedos();
     renderPainel();
   }
@@ -931,9 +949,37 @@
     toast(guardou ? "Pronto! Agora o design aparece na sua mão 💅" : "Pronto! (a foto vale até fechar o app)");
   }
 
+  // atualiza só a prévia, o painel e os passos (sem refazer a tela toda)
+  function atualizar(trocouPasso) {
+    salvar();
+    if (st.tela !== "montador" || !$("#painel")) return render();
+    if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* ok */ }
+    const mostraDedos = st.passo === 3 || st.passo === 4;
+    renderPrevia();
+    $("#dedos-box").innerHTML = mostraDedos ? dedosHTML() : "";
+    bindDedos();
+    $$(".passo", app).forEach((b, i) => {
+      b.classList.toggle("on", i === st.passo); b.classList.toggle("ok", i < st.passo);
+      b.querySelector(".n").textContent = i < st.passo ? "✓" : i + 1;
+    });
+    const p = $("#painel"), y = scrollY;
+    renderPainel();
+    if (trocouPasso) {
+      p.classList.remove("entra"); void p.offsetWidth; p.classList.add("entra");
+      const on = $(".passo.on", app); if (on) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      const box = $(".previa-box", app);
+      if (box && innerWidth < 860) scrollTo({ top: Math.min(scrollY, box.offsetTop - 60), behavior: "smooth" });
+    } else scrollTo(0, y);
+  }
+
+  function marcarPele() {
+    $$("[data-mao]", app).forEach(b => b.classList.toggle("on", maoAtual(st) === MAOS[+b.dataset.mao]));
+    const mb = $("[data-minha]", app); if (mb) mb.classList.toggle("on", !!MINHA && maoAtual(st) === MINHA);
+  }
+
   function renderPrevia() {
     const el = $("#previa"); if (!el) return;
-    el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4 });
+    el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4, luzFora: true });
     el.style.background = MAOS.length ? (maoAtual(st).fundo || "") : "";
     if (st.passo === 3 || st.passo === 4)
       $$(".dedo", el).forEach(g => g.onclick = () => selecionarDedo(+g.dataset.i));
@@ -993,14 +1039,14 @@
     $$("[data-dedo]", app).forEach(b => b.onclick = () => {
       if (b.dataset.dedo === "todas") st.sel = [0, 1, 2, 3, 4];
       else selecionarDedo(+b.dataset.dedo, true);
-      render();
+      atualizar();
     });
   }
   function selecionarDedo(i, semRender) {
     if (st.sel.length === 5) st.sel = [i];
     else if (st.sel.includes(i)) { st.sel = st.sel.filter(x => x !== i); if (!st.sel.length) st.sel = [0, 1, 2, 3, 4]; }
     else st.sel = st.sel.concat(i).sort();
-    if (!semRender) render();
+    if (!semRender) atualizar();
   }
   const atual = () => st.unhas[st.sel[0]];
   function setUnhas(patch) { st.sel.forEach(i => Object.assign(st.unhas[i], patch)); }
@@ -1019,9 +1065,8 @@
     p.innerHTML = fn();
     $$("[data-nav]", p).forEach(b => b.onclick = () => {
       const d = +b.dataset.nav;
-      if (st.passo === 0 && d < 0) st.tela = "inicio"; else st.passo += d;
-      render();
-      if (innerWidth < 860) $(".passos") && $(".passos").scrollIntoView({ block: "nearest" });
+      if (st.passo === 0 && d < 0) { st.tela = "inicio"; render(); scrollTo(0, 0); return; }
+      st.passo += d; atualizar(true);
     });
     bindPainel(p);
   }
@@ -1156,38 +1201,38 @@
 
   function bindPainel(p) {
     const on = (sel, fn) => $$(sel, p).forEach(b => b.onclick = () => fn(b));
-    on("[data-servico]", b => { st.servico = b.dataset.servico; render(); });
+    on("[data-servico]", b => { st.servico = b.dataset.servico; atualizar(); });
     on("[data-tecnica]", b => {
       st.tecnica = b.dataset.tecnica;
       const t = byId(TECNICAS, st.tecnica);
       if (!t.alonga && (st.comprimento === "longo" || st.comprimento === "extra")) {
         st.comprimento = "medio"; toast("Comprimento ajustado para médio: essa técnica não alonga.");
       }
-      render();
+      atualizar();
     });
-    on("[data-formato]", b => { st.formato = b.dataset.formato; render(); });
-    on("[data-comprimento]", b => { st.comprimento = b.dataset.comprimento; render(); });
-    on("[data-cor]", b => { setUnhas({ cor: b.dataset.cor }); render(); });
-    on("[data-cor2]", b => { setUnhas({ cor2: b.dataset.cor2 }); render(); });
-    on("[data-acabamento]", b => { setUnhas({ acabamento: b.dataset.acabamento }); render(); });
+    on("[data-formato]", b => { st.formato = b.dataset.formato; atualizar(); });
+    on("[data-comprimento]", b => { st.comprimento = b.dataset.comprimento; atualizar(); });
+    on("[data-cor]", b => { setUnhas({ cor: b.dataset.cor }); atualizar(); });
+    on("[data-cor2]", b => { setUnhas({ cor2: b.dataset.cor2 }); atualizar(); });
+    on("[data-acabamento]", b => { setUnhas({ acabamento: b.dataset.acabamento }); atualizar(); });
     on("[data-design]", b => {
       const u = atual(), patch = { design: b.dataset.design };
       if (u.cor2 === u.cor) patch.cor2 = "#ffffff";
       if (b.dataset.design === "baby_boomer" && !NOME_COR[u.cor]) patch.cor2 = "#fffaf6";
-      setUnhas(patch); render();
+      setUnhas(patch); atualizar();
     });
-    on("[data-pedrarias]", () => { setUnhas({ pedrarias: !atual().pedrarias }); render(); });
+    on("[data-pedrarias]", () => { setUnhas({ pedrarias: !atual().pedrarias }); atualizar(); });
     on("[data-atalho]", b => {
       const a = b.dataset.atalho;
       if (a === "copiar") { const u = Object.assign({}, atual()); st.unhas = st.unhas.map(() => Object.assign({}, u)); st.sel = [0, 1, 2, 3, 4]; toast("Copiado para todas as unhas"); }
       else { st.sel = a === "anelar" ? [3] : [1, 3]; toast(a === "anelar" ? "Agora você está editando só o anelar" : "Editando anelar e indicador"); }
-      render();
+      atualizar();
     });
     // cor livre: atualiza a prévia ao arrastar e o painel ao soltar
     [["#cor-livre", "cor"], ["#cor2-livre", "cor2"]].forEach(([id, k]) => {
       const inp = $(id, p); if (!inp) return;
       inp.oninput = () => { setUnhas({ [k]: inp.value }); salvar(); renderPrevia(); };
-      inp.onchange = () => render();
+      inp.onchange = () => atualizar();
     });
     // formulário
     [["#f-nome", "nome"], ["#f-data", "data"], ["#f-hora", "hora"], ["#f-obs", "obs"]].forEach(([id, k]) => {
@@ -1196,9 +1241,9 @@
     const foto = $("#f-foto", p);
     if (foto) foto.onchange = () => {
       const f = foto.files[0]; if (!f) return;
-      reduzirImagem(f, 900).then(url => { st.foto = url; render(); });
+      reduzirImagem(f, 900).then(url => { st.foto = url; atualizar(); });
     };
-    const rm = $("#f-foto-rm", p); if (rm) rm.onclick = () => { st.foto = ""; render(); };
+    const rm = $("#f-foto-rm", p); if (rm) rm.onclick = () => { st.foto = ""; atualizar(); };
     const env = $("#enviar", p); if (env) env.onclick = enviar;
     const bx = $("#baixar", p); if (bx) bx.onclick = () => gerarImagem().then(bl => baixar(bl));
     const rc = $("#recomecar", p); if (rc) rc.onclick = () => { if (confirm("Apagar seu design e começar de novo?")) { st = novoEstado(); render(); scrollTo(0, 0); } };
