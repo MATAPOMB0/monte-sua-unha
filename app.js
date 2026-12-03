@@ -7,7 +7,7 @@
   // ============================================================
   //  CATÁLOGO (conhecimento de nail designer)
   // ============================================================
-  const TECNICAS = [
+  const TODAS_TECNICAS = [
     { id: "fibra", nome: "Fibra de vidro", alonga: true,
       desc: "Alongamento com fios de fibra e gel. Fica fino, leve e muito natural. Dura de 3 a 4 semanas, manutenção a cada 21 dias." },
     { id: "gel_molde", nome: "Gel (tip ou molde F1)", alonga: true,
@@ -23,6 +23,16 @@
     { id: "tradicional", nome: "Esmaltação tradicional", alonga: false,
       desc: "O esmalte comum de sempre. Rápido e econômico, dura cerca de 1 semana." }
   ];
+  // só aparecem as técnicas que o salão colocou no config.js
+  const TECNICAS = TODAS_TECNICAS.filter(t => window.SALAO.tecnicas && window.SALAO.tecnicas[t.id]);
+  const CURTO = { fibra: "Fibra", gel_molde: "Gel", acrilico: "Acrílico", polygel: "Polygel", banho_gel: "Banho de gel", esmalte_gel: "Esmalte em gel", tradicional: "Esmalte" };
+  // se a técnica não é feita no salão, troca pela mais parecida que ela faz
+  function tecOk(id) {
+    if (TECNICAS.some(t => t.id === id)) return id;
+    const orig = TODAS_TECNICAS.find(t => t.id === id) || { alonga: true };
+    const igual = TECNICAS.find(t => t.alonga === orig.alonga);
+    return (igual || TECNICAS[0]).id;
+  }
   const SERVICOS = [
     { id: "aplicacao", nome: "Aplicação nova" },
     { id: "manutencao", nome: "Manutenção" },
@@ -98,7 +108,7 @@
   const unha = (o = {}) => Object.assign({ cor: "#f3d6cf", acabamento: "brilho", design: "nenhum", cor2: "#ffffff", pedrarias: false }, o);
   const novoEstado = () => ({
     tela: "inicio", passo: 0,
-    tecnica: "fibra", servico: "aplicacao", formato: "amendoado", comprimento: "medio",
+    tecnica: tecOk("fibra"), servico: "aplicacao", formato: "amendoado", comprimento: "medio",
     pele: PELES[1], mao: 2,
     unhas: [0, 1, 2, 3, 4].map(() => unha()),
     sel: [0, 1, 2, 3, 4],
@@ -112,6 +122,7 @@
     const salvo = JSON.parse(localStorage.getItem("monte-sua-unha") || "null");
     if (salvo && salvo.unhas) st = Object.assign(novoEstado(), salvo);
     if (!st.ag) st.ag = { data: "", hora: "", reserva: null };
+    st.tecnica = tecOk(st.tecnica);
   } catch (e) { /* ignora */ }
   let salvarT = 0;
   const salvar = () => { clearTimeout(salvarT); salvarT = setTimeout(salvarJa, 400); };
@@ -530,6 +541,11 @@
     { nome: "Olho de gato vinho", sub: "Gel · amendoado", tecnica: "gel_molde", formato: "amendoado", comprimento: "longo",
       unhas: todas({ cor: "#5a0f24", acabamento: "olho_de_gato" }) }
   ];
+  INSP.forEach(p => {
+    const t = tecOk(p.tecnica);
+    if (t !== p.tecnica) { p.sub = p.sub.replace(/^[^·]+·/, CURTO[t] + " ·"); p.tecnica = t; }
+    if (!TODAS_TECNICAS.find(x => x.id === t).alonga && (p.comprimento === "longo" || p.comprimento === "extra")) p.comprimento = "medio";
+  });
   function aplicarInsp(p) {
     Object.assign(st, { tecnica: p.tecnica, formato: p.formato, comprimento: p.comprimento, servico: "aplicacao" });
     st.unhas = p.unhas.map(u => Object.assign({}, u));
@@ -556,7 +572,7 @@
   ];
 
   function recomendar(r) {
-    const porque = [];
+    let porque = [];
     let comp = r.comp, tecnica, formato, servico = "aplicacao";
     const precisaAlongar = comp === "longo" || comp === "extra" || r.unhas === "roidas" || r.unhas === "alongadas";
     if (precisaAlongar) {
@@ -605,7 +621,13 @@
       default: unhas = comDestaque({ cor: "#f7c6d0" }, { design: "floral", cor2: "#ffffff", cor: "#f7c6d0" }); ideia = "Rosa bebê com florzinha no anelar.";
     }
     porque.push(["Ideia de cor", ideia]);
-    return { tecnica, formato, comprimento: comp, servico, unhas, porque };
+    const tFinal = tecOk(tecnica);
+    if (tFinal !== tecnica) {
+      const de = TODAS_TECNICAS.find(t => t.id === tecnica), para = TODAS_TECNICAS.find(t => t.id === tFinal);
+      porque = porque.map(([t, d]) => de.nome.startsWith(t) || t.startsWith(CURTO[tecnica]) ? [para.nome, "é a opção do salão que mais combina com o que você respondeu. " + para.desc.split(".")[0] + "."] : [t, d]);
+      if (!para.alonga && (comp === "longo" || comp === "extra")) comp = "medio";
+    }
+    return { tecnica: tFinal, formato, comprimento: comp, servico, unhas, porque };
   }
 
   // ============================================================

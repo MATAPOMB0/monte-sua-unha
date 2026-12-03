@@ -2,7 +2,7 @@
 //  CONFIGURAÇÃO DO SALÃO — edite aqui sem medo
 // ============================================================
 window.SALAO = {
-  nome: "Studio de Unhas",
+  nome: "Magia das Unhas",
   slogan: "Monte sua unha antes de chegar",
   // WhatsApp do salão: DDI + DDD + número, só números (ex.: 5511987654321)
   whatsapp: "5569992013177",
@@ -20,35 +20,32 @@ window.SALAO = {
     // horários de atendimento ([] = fechado). Pode ter pausa: ["08:00-12:00", "13:30-19:00"]
     horarios: {
       dom: [],
-      seg: ["08:00-12:00", "13:30-19:00"],
-      ter: ["08:00-12:00", "13:30-19:00"],
-      qua: ["08:00-12:00", "13:30-19:00"],
-      qui: ["08:00-12:00", "13:30-19:00"],
-      sex: ["08:00-12:00", "13:30-19:00"],
-      sab: ["08:00-14:00"]
+      seg: ["17:00-20:00"],
+      ter: [],
+      qua: ["14:00-16:20", "16:30-20:00"],
+      qui: ["14:00-16:20", "16:30-20:00"],
+      sex: ["15:00-18:00", "18:10-20:10"],
+      sab: ["09:00-11:00", "14:00-16:00", "16:30-19:00"]
     },
     folgas: ["2026-12-25", "2027-01-01"],  // dias fechados (feriado, férias…)
     // Pix do salão para o sinal. Chave celular: "+5569999999999" · CPF/CNPJ: só números · e-mail · chave aleatória
-    pix: { chave: "", nome: "", cidade: "" },
+    pix: { chave: "", nome: "", cidade: "Buritis" },
     pinTeste: "1234"           // senha do painel do salão no modo teste
   },
 
   // Preço base (R$) e tempo (minutos) de cada técnica
+  // Só aparecem no app as técnicas listadas aqui. Para oferecer outra, é só acrescentar a linha
+  // (opções: fibra, gel_molde, acrilico, polygel, banho_gel, esmalte_gel, tradicional)
   tecnicas: {
-    fibra:       { preco: 180, tempo: 150 },
-    gel_molde:   { preco: 170, tempo: 140 },
-    acrilico:    { preco: 170, tempo: 150 },
-    polygel:     { preco: 170, tempo: 140 },
-    banho_gel:   { preco: 100, tempo: 90 },
-    esmalte_gel: { preco: 70,  tempo: 60 },
-    tradicional: { preco: 35,  tempo: 45 }
+    gel_molde:   { preco: 160, tempo: 120 },  // Alongamento em gel
+    banho_gel:   { preco: 120, tempo: 120 }   // Banho de gel
   },
 
   // Tipo de serviço: fator multiplica o preço da técnica; add soma valor fixo
   servicos: {
     aplicacao:  { fator: 1,    add: 0,  tFator: 1,   tAdd: 0 },
-    manutencao: { fator: 0.65, add: 0,  tFator: 0.7, tAdd: 0 },
-    remocao:    { fator: 1,    add: 30, tFator: 1,   tAdd: 30 }
+    manutencao: { fator: 0.75, add: 0,  tFator: 1,   tAdd: 0 },   // manutenção R$ 120 · 2h
+    remocao:    { fator: 1,    add: 35, tFator: 1,   tAdd: 45 }    // remoção do alongamento R$ 35 · 45 min + a aplicação nova
   },
 
   // Adicional por comprimento (valor total, não por unha)
