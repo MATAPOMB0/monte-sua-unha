@@ -88,7 +88,7 @@
     { x: 138, y: 143, fw: 53, a: -5 },
     { x: 74, y: 188, fw: 45, a: -11 }
   ];
-  const PASSOS = ["Técnica", "Formato", "Comprimento", "Cor", "Decoração", "Enviar"];
+  const PASSOS = ["Técnica", "Formato", "Comprimento", "Cor", "Decoração", (window.SALAO && window.SALAO.agenda && window.SALAO.agenda.horarios) ? "Agendar" : "Enviar"];
 
   const byId = (arr, id) => arr.find(x => x.id === id);
 
@@ -102,7 +102,8 @@
     pele: PELES[1], mao: 2,
     unhas: [0, 1, 2, 3, 4].map(() => unha()),
     sel: [0, 1, 2, 3, 4],
-    cliente: { nome: "", tel: "", data: "", hora: "", obs: "" },
+    cliente: { nome: "", tel: "", data: "", hora: "", obs: "", zap: "", email: "" },
+    ag: { data: "", hora: "", reserva: null },
     foto: "",
     quiz: { i: 0, r: {} }
   });
@@ -110,6 +111,7 @@
   try {
     const salvo = JSON.parse(localStorage.getItem("monte-sua-unha") || "null");
     if (salvo && salvo.unhas) st = Object.assign(novoEstado(), salvo);
+    if (!st.ag) st.ag = { data: "", hora: "", reserva: null };
   } catch (e) { /* ignora */ }
   let salvarT = 0;
   const salvar = () => { clearTimeout(salvarT); salvarT = setTimeout(salvarJa, 400); };
@@ -979,6 +981,7 @@
 
   function renderPrevia() {
     const el = $("#previa"); if (!el) return;
+    app.dataset.passo = st.passo;
     el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4, luzFora: true });
     el.style.background = MAOS.length ? (maoAtual(st).fundo || "") : "";
     if (st.passo === 3 || st.passo === 4)
@@ -1168,6 +1171,170 @@
     });
   }
 
+
+  // ============================================================
+  //  AGENDAR (dia, horário, sinal Pix)
+  // ============================================================
+  const AGD = window.AGENDA;
+  const agendaLigada = () => !!(AGD && AGD.ativa());
+  const HORAS_CACHE = {};
+  let contadorT = 0;
+  const soDigitos = v => String(v || "").replace(/\D/g, "");
+  const zapCliente = v => { const d = soDigitos(v); return d.length === 10 || d.length === 11 ? "55" + d : d; };
+  const DIAS_LONGOS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const quandoTxt = (iso, hora) => `${DIAS_LONGOS[new Date(iso + "T12:00:00").getDay()]}, ${AGD.dataBR(iso)} às ${hora}`;
+  const duracaoAg = () => AGD.arredondaDur(estimativa(st).tempo);
+
+  function reservaValida() {
+    const r = st.ag && st.ag.reserva;
+    return r && (r.pago || r.expira > Date.now()) ? r : null;
+  }
+
+  function painelAgendar() {
+    const e = estimativa(st), c = st.cliente, ag = st.ag;
+    const r = ag.reserva;
+    if (r) return painelSinal(r, e);
+    const dias = AGD.diasAbertos();
+    const sinal = AGD.sinal(e.preco);
+    return `<h3 class="ag-tit">📅 Escolha o dia</h3>
+      <div class="dias" id="dias">${dias.map(d => `<button class="dia ${ag.data === d.iso ? "on" : ""}" data-dia="${d.iso}"><small>${d.sem}</small><b>${d.dia}</b><small>${d.mes}</small></button>`).join("")}</div>
+      <h3 class="ag-tit">🕐 Horário <small>(duração aprox. ${horas(duracaoAg())})</small></h3>
+      <div class="horas" id="horas">${ag.data ? `<p class="sub">Carregando horários…</p>` : `<p class="sub">Escolha um dia acima para ver os horários livres.</p>`}</div>
+      <label class="campo"><span>Seu nome *</span><input id="f-nome" value="${esc(c.nome)}" placeholder="Como podemos te chamar?" autocomplete="name"></label>
+      <label class="campo"><span>Seu WhatsApp *</span><input id="f-zap" type="tel" inputmode="tel" value="${esc(c.zap || "")}" placeholder="(69) 99999-9999" autocomplete="tel"></label>
+      <label class="campo"><span>E-mail <small class="leve">(para receber a confirmação)</small></span><input id="f-email" type="email" inputmode="email" value="${esc(c.email || "")}" placeholder="opcional" autocomplete="email"></label>
+      <label class="campo"><span>Observações</span><textarea id="f-obs" placeholder="Ex.: tenho alergia a…, quero a francesinha bem fininha…">${esc(c.obs)}</textarea></label>
+      ${fotoRefHTML()}
+      <div class="sinal-info">💳 Para garantir o horário é cobrado um <b>sinal de ${AGD.cfg.sinalPercentual}%</b>: <b>${dinheiro(sinal)}</b>. O restante você paga no salão.</div>
+      <div class="acoes">
+        <button class="btn full" id="reservar" ${ag.data && ag.hora ? "" : "disabled"}>${ag.hora ? `Reservar ${quandoTxt(ag.data, ag.hora)}` : "Escolha dia e horário"}</button>
+        <button class="btn sec full" id="enviar">Só mandar o design pelo WhatsApp</button>
+        <button class="btn ghost full" id="baixar">Baixar imagem do meu design</button>
+      </div>`;
+  }
+
+  function painelSinal(r, e) {
+    if (!r.pago && r.expira <= Date.now()) {
+      return `<div class="sinal-box expirou"><h3>⏰ O tempo para pagar o sinal acabou</h3>
+        <p class="sub">O horário de ${quandoTxt(r.data, r.hora)} foi liberado. Você pode escolher de novo.</p>
+        <button class="btn full" id="ag-novo">Escolher outro horário</button></div>`;
+    }
+    const pix = AGD.pixCopiaECola(r.sinal, "AG" + r.id);
+    if (r.pago) {
+      return `<div class="sinal-box ok"><h3>🎉 Pronto! Pedido enviado</h3>
+        <p>Seu horário: <b>${quandoTxt(r.data, r.hora)}</b> · código <b>${r.id}</b></p>
+        <p class="sub">Assim que o salão conferir o sinal, você recebe a confirmação${st.cliente.email ? " no seu e-mail e" : ""} pelo WhatsApp.</p>
+        <button class="btn zap full" id="ag-zap">Abrir o WhatsApp de novo</button>
+        <button class="btn ghost full" id="ag-novo">Fazer outro agendamento</button></div>`;
+    }
+    return `<div class="sinal-box">
+      <h3>Falta só o sinal 💳</h3>
+      <p>Seu horário <b>${quandoTxt(r.data, r.hora)}</b> está guardado por <b id="ag-cont">--:--</b>.</p>
+      ${pix ? `<div class="pix-qr">${AGD.qrSVG(pix)}</div>
+        <p class="pix-valor">Sinal: <b>${dinheiro(r.sinal)}</b> <small>(${AGD.cfg.sinalPercentual}% de ${dinheiro(e.preco)})</small></p>
+        <ol class="pix-passos"><li>Abra o app do seu banco e escolha <b>Pix › Ler QR Code</b> ou <b>Pix copia e cola</b>.</li>
+          <li>Pague o sinal.</li><li>Toque no botão verde e mande o comprovante.</li></ol>
+        <button class="btn sec full" id="ag-copiar" data-pix="${esc(pix)}">📋 Copiar código Pix</button>`
+      : `<p class="pix-valor">Sinal: <b>${dinheiro(r.sinal)}</b>. O salão te passa a chave Pix pelo WhatsApp.</p>`}
+      <button class="btn zap full" id="ag-paguei">✅ Já paguei! Enviar comprovante pelo WhatsApp</button>
+      <button class="btn ghost full" id="ag-desistir">Escolher outro horário</button>
+    </div>`;
+  }
+
+  function fotoRefHTML() {
+    return `<div class="campo"><span>Foto de referência (opcional)</span>
+        <div class="foto-ref">${st.foto ? `<img src="${st.foto}" alt="referência">` : ""}
+          <label class="btn sec" style="padding:10px 16px">📷 ${st.foto ? "Trocar foto" : "Adicionar foto"}<input id="f-foto" type="file" accept="image/*" hidden></label>
+          ${st.foto ? `<button class="btn ghost" id="f-foto-rm">Remover</button>` : ""}</div></div>`;
+  }
+
+  async function carregarHoras(forcar) {
+    const box = $("#horas"), ag = st.ag; if (!box || !ag.data) return;
+    const dia = ag.data, dur = duracaoAg();
+    try {
+      let occ = HORAS_CACHE[dia];
+      if (!occ || forcar || Date.now() - occ.t > 60000) { occ = { t: Date.now(), l: await AGD.ocupados(dia) }; HORAS_CACHE[dia] = occ; }
+      if (st.ag.data !== dia || !$("#horas")) return;
+      const livres = AGD.horariosLivres(dia, dur, occ.l);
+      if (ag.hora && !livres.includes(ag.hora)) { ag.hora = ""; atualizarBotaoReservar(); }
+      $("#horas").innerHTML = livres.length
+        ? livres.map(h => `<button class="hora ${ag.hora === h ? "on" : ""}" data-hora="${h}">${h}</button>`).join("")
+        : `<p class="sub">Sem horários livres nesse dia 😕 Escolha outro dia.</p>`;
+      $$("[data-hora]", app).forEach(b => b.onclick = () => {
+        ag.hora = b.dataset.hora; salvar();
+        $$("[data-hora]", app).forEach(x => x.classList.toggle("on", x === b));
+        atualizarBotaoReservar();
+        if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* ok */ }
+      });
+    } catch (e) {
+      $("#horas").innerHTML = `<p class="sub">Não consegui ver os horários (sem internet?). <button class="link" id="horas-de-novo">Tentar de novo</button></p>`;
+      const b = $("#horas-de-novo"); if (b) b.onclick = () => carregarHoras(true);
+    }
+  }
+  function atualizarBotaoReservar() {
+    const b = $("#reservar"), ag = st.ag; if (!b) return;
+    b.disabled = !(ag.data && ag.hora);
+    b.textContent = ag.hora ? `Reservar ${quandoTxt(ag.data, ag.hora)}` : "Escolha dia e horário";
+  }
+
+  async function reservar() {
+    const c = st.cliente, ag = st.ag;
+    if (!c.nome.trim()) { toast("Escreva seu nome 😊"); $("#f-nome").focus(); return; }
+    const zap = zapCliente(c.zap);
+    if (zap.length < 12) { toast("Confira seu WhatsApp com DDD"); $("#f-zap").focus(); return; }
+    const b = $("#reservar"); b.disabled = true; b.textContent = "Reservando…";
+    const e = estimativa(st), sinal = AGD.sinal(e.preco);
+    try {
+      const res = await AGD.reservar({
+        data: ag.data, hora: ag.hora, duracao: duracaoAg(), nome: c.nome.trim(), whatsapp: zap, email: (c.email || "").trim(),
+        servico: `${byId(SERVICOS, st.servico).nome} · ${byId(TECNICAS, st.tecnica).nome} · ${byId(FORMATOS, st.formato).nome} · ${byId(COMPRIMENTOS, st.comprimento).nome}`,
+        valor: Math.round(e.preco), sinal, obs: c.obs || ""
+      });
+      ag.reserva = { id: res.id, expira: Number(res.expira), data: ag.data, hora: ag.hora, sinal, pago: false };
+      delete HORAS_CACHE[ag.data];
+      salvarJa(); atualizar(true);
+      toast("Horário guardado! Agora é só pagar o sinal.");
+    } catch (err) {
+      toast(err.message || "Não deu certo. Tente de novo.");
+      delete HORAS_CACHE[ag.data]; ag.hora = ""; atualizar();
+    }
+  }
+
+  function ligarAgenda(p) {
+    clearInterval(contadorT);
+    $$("[data-dia]", p).forEach(b => b.onclick = () => {
+      st.ag.data = b.dataset.dia; st.ag.hora = ""; salvar();
+      $$("[data-dia]", p).forEach(x => x.classList.toggle("on", x === b));
+      $("#horas").innerHTML = `<p class="sub">Carregando horários…</p>`;
+      atualizarBotaoReservar(); carregarHoras();
+    });
+    const zp = $("#f-zap", p); if (zp) zp.oninput = () => { st.cliente.zap = zp.value; salvar(); };
+    const em = $("#f-email", p); if (em) em.oninput = () => { st.cliente.email = em.value; salvar(); };
+    const rs = $("#reservar", p); if (rs) rs.onclick = reservar;
+    const dOn = $(".dia.on", p); if (dOn) dOn.scrollIntoView({ block: "nearest", inline: "center" });
+    carregarHoras();
+    const r = st.ag.reserva;
+    const novo = () => { st.ag = { data: "", hora: "", reserva: null }; atualizar(true); };
+    const bn = $("#ag-novo", p); if (bn) bn.onclick = novo;
+    const bd = $("#ag-desistir", p); if (bd) bd.onclick = () => { if (confirm("Liberar esse horário e escolher outro?")) novo(); };
+    const bc = $("#ag-copiar", p); if (bc) bc.onclick = () => {
+      const t = bc.dataset.pix;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Código Pix copiado! Cole no app do banco."))
+        .catch(() => { prompt("Copie o código Pix:", t); });
+    };
+    const bp = $("#ag-paguei", p); if (bp) bp.onclick = () => { r.pago = true; salvarJa(); enviar(); atualizar(); };
+    const bz = $("#ag-zap", p); if (bz) bz.onclick = enviar;
+    const cont = $("#ag-cont", p);
+    if (cont && r) {
+      const tic = () => {
+        const s = Math.max(0, Math.round((r.expira - Date.now()) / 1000));
+        cont.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        if (!s) { clearInterval(contadorT); atualizar(); }
+      };
+      tic(); contadorT = setInterval(tic, 1000);
+    }
+  }
+
   function painelEnviar() {
     const e = estimativa(st), c = st.cliente;
     const linhas = [
@@ -1176,11 +1343,13 @@
       ["Formato", byId(FORMATOS, st.formato).nome],
       ["Comprimento", byId(COMPRIMENTOS, st.comprimento).nome]
     ].concat(gruposUnhas().map(g => [g.dedos, g.t]));
-    return `<h2>Resumo e envio</h2><p class="sub">Confira tudo e mande para o salão.</p>
+    const comAgenda = agendaLigada();
+    return `<h2>${comAgenda ? "Resumo e agendamento" : "Resumo e envio"}</h2><p class="sub">${comAgenda ? "Confira seu design e escolha o melhor horário." : "Confira tudo e mande para o salão."}</p>
       ${avisosHTML()}
       <div class="resumo">${linhas.map(([a, b]) => `<div class="resumo-linha"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("")}</div>
       <div class="estimativa"><div><b>${dinheiro(e.preco)}</b><small>estimativa</small></div><div><b>${horas(e.tempo)}</b><small>duração aprox.</small></div></div>
       <p class="obs-preco">Valor aproximado. A profissional confirma o preço final ao avaliar suas unhas.</p>
+      ${comAgenda ? painelAgendar() + `<button class="btn ghost full" id="recomecar">Recomeçar do zero</button>` + nav() : `
       <label class="campo"><span>Seu nome *</span><input id="f-nome" value="${esc(c.nome)}" placeholder="Como podemos te chamar?" autocomplete="name"></label>
       <div class="duas">
         <label class="campo"><span>Dia preferido</span><input id="f-data" type="date" value="${esc(c.data)}"></label>
@@ -1196,7 +1365,7 @@
         <button class="btn sec full" id="baixar">Baixar imagem do meu design</button>
         <button class="btn ghost full" id="recomecar">Recomeçar do zero</button>
       </div>
-      ${nav()}`;
+      ${nav()}`}`;
   }
 
   function bindPainel(p) {
@@ -1245,6 +1414,7 @@
     };
     const rm = $("#f-foto-rm", p); if (rm) rm.onclick = () => { st.foto = ""; atualizar(); };
     const env = $("#enviar", p); if (env) env.onclick = enviar;
+    if (st.passo === 5 && agendaLigada()) ligarAgenda(p); else clearInterval(contadorT);
     const bx = $("#baixar", p); if (bx) bx.onclick = () => gerarImagem().then(bl => baixar(bl));
     const rc = $("#recomecar", p); if (rc) rc.onclick = () => { if (confirm("Apagar seu design e começar de novo?")) { st = novoEstado(); render(); scrollTo(0, 0); } };
   }
@@ -1274,7 +1444,13 @@
     const L = [];
     L.push(`Olá! Montei minha unha pelo app 💅`);
     if (c.nome) L.push(`*Nome:* ${c.nome}`);
-    if (c.data || c.hora) {
+    const rv = agendaLigada() && st.ag && st.ag.reserva;
+    if (rv) {
+      L[0] = `Olá! Agendei pelo app 💅`;
+      L.push(`*Horário:* ${quandoTxt(rv.data, rv.hora)}`);
+      L.push(`*Código:* ${rv.id}`);
+      L.push(`*Sinal:* ${dinheiro(rv.sinal)} (segue o comprovante)`);
+    } else if (c.data || c.hora) {
       const d = c.data ? c.data.split("-").reverse().join("/") : "";
       L.push(`*Quando:* ${[d, c.hora].filter(Boolean).join(" às ")}`);
     }

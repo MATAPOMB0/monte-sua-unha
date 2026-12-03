@@ -8,6 +8,31 @@ window.SALAO = {
   whatsapp: "5569992013177",
   moeda: "R$",
 
+  // ---------- AGENDA ONLINE ----------
+  agenda: {
+    // link da planilha do salão (Apps Script). Vazio = MODO TESTE (reservas ficam só no aparelho)
+    url: "",
+    sinalPercentual: 30,       // % do valor cobrado como sinal para garantir o horário
+    minutosParaPagar: 30,      // tempo que o horário fica guardado esperando o sinal
+    diasAFrente: 30,           // até quantos dias à frente a cliente pode agendar
+    intervalo: 30,             // de quantos em quantos minutos aparecem os horários
+    antecedenciaMinutos: 120,  // no dia de hoje, só mostra horários daqui a 2h ou mais
+    // horários de atendimento ([] = fechado). Pode ter pausa: ["08:00-12:00", "13:30-19:00"]
+    horarios: {
+      dom: [],
+      seg: ["08:00-12:00", "13:30-19:00"],
+      ter: ["08:00-12:00", "13:30-19:00"],
+      qua: ["08:00-12:00", "13:30-19:00"],
+      qui: ["08:00-12:00", "13:30-19:00"],
+      sex: ["08:00-12:00", "13:30-19:00"],
+      sab: ["08:00-14:00"]
+    },
+    folgas: ["2026-12-25", "2027-01-01"],  // dias fechados (feriado, férias…)
+    // Pix do salão para o sinal. Chave celular: "+5569999999999" · CPF/CNPJ: só números · e-mail · chave aleatória
+    pix: { chave: "", nome: "", cidade: "" },
+    pinTeste: "1234"           // senha do painel do salão no modo teste
+  },
+
   // Preço base (R$) e tempo (minutos) de cada técnica
   tecnicas: {
     fibra:       { preco: 180, tempo: 150 },

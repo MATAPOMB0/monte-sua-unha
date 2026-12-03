@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c97b84">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icones/icone-192.png">
+  <title>Painel do salão · Agenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    main { max-width: 720px; }
+    .entrar { max-width: 360px; margin: 30px auto; }
+    .barra-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dia-grupo { margin: 18px 0 8px; font-family: "Playfair Display", Georgia, serif; font-size: 18px; }
+    .reserva { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 6px; }
+    .reserva .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .reserva .hora-g { font-size: 20px; font-weight: 700; }
+    .reserva .serv { font-size: 13px; color: var(--ink-2); }
+    .reserva .obs { font-size: 13px; background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+    .reserva .botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .reserva .botoes .btn { padding: 10px 14px; font-size: 14px; }
+    .selo { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .selo.aguardando_sinal { background: #fff3d6; color: #8a5a00; }
+    .selo.confirmado { background: #ddf3e4; color: #1d7a43; }
+    .selo.cancelado, .selo.expirado { background: #eee; color: #777; }
+    .reserva.apagada { opacity: .55; }
+    .vazio { text-align: center; color: var(--ink-2); padding: 30px 10px; }
+    .modo-teste { background: #fff3d6; color: #8a5a00; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topo"><div class="logo"><span class="logo-nome" id="nome"></span><span class="logo-slogan">Painel do salão · agenda</span></div></header>
+  <main id="app"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="agenda.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const CFG = window.SALAO, A = window.AGENDA, app = document.getElementById("app");
+    const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    const diaTxt = iso => `${DIAS[new Date(iso + "T12:00:00").getDay()]}, ${A.dataBR(iso)}`;
+    document.getElementById("nome").textContent = CFG.nome;
+    let pin = sessionStorage.getItem("pin-salao") || "", lista = [], verTodas = false, toastT;
+    const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); };
+    const situacao = r => r.status === "aguardando_sinal" && Number(r.expira) <= Date.now() ? "expirado" : r.status;
+    const SELO = { aguardando_sinal: "⏳ Aguardando sinal", confirmado: "✅ Confirmado", cancelado: "Cancelado", expirado: "Expirou (não pagou)" };
+
+    function telaEntrar(erro) {
+      app.innerHTML = `<div class="painel entrar">
+        <h2>Entrar</h2><p class="sub">Digite a senha do salão.${A.modoTeste() ? " (modo teste: 1234)" : ""}</p>
+        <label class="campo"><span>Senha</span><input id="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+        ${erro ? `<p class="sub" style="color:#b33">${esc(erro)}</p>` : ""}
+        <button class="btn full" id="entrar">Entrar</button></div>`;
+      const go = () => { pin = $("#pin").value.trim(); carregar(); };
+      $("#entrar").onclick = go; $("#pin").onkeydown = e => { if (e.key === "Enter") go(); }; $("#pin").focus();
+    }
+
+    async function carregar() {
+      app.innerHTML = `<p class="vazio">Carregando…</p>`;
+      try { lista = await A.lista(pin); sessionStorage.setItem("pin-salao", pin); desenhar(); }
+      catch (e) { sessionStorage.removeItem("pin-salao"); telaEntrar(e.message === "Senha errada" ? "Senha errada." : "Não consegui conectar. Confira a internet."); }
+    }
+
+    function desenhar() {
+      const hoje = new Date(); const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+      const vis = lista.filter(r => r.data >= isoHoje && (verTodas || ["aguardando_sinal", "confirmado"].includes(situacao(r))))
+        .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+      const pend = lista.filter(r => situacao(r) === "aguardando_sinal").length;
+      let html = `${A.modoTeste() ? `<div class="modo-teste">Modo teste: as reservas ficam só neste aparelho. Para valer de verdade, ligue a planilha (veja COMO-LIGAR).</div>` : ""}
+        <div class="barra-topo"><h2 style="margin:0">Agenda ${pend ? `<small class="leve">· ${pend} esperando sinal</small>` : ""}</h2>
+        <div class="filtros"><button class="chip ${verTodas ? "on" : ""}" id="todas">Mostrar canceladas</button><button class="chip" id="atualizar">↻ Atualizar</button></div></div>`;
+      if (!vis.length) html += `<p class="vazio">Nenhum agendamento por enquanto.</p>`;
+      let dia = "";
+      vis.forEach(r => {
+        if (r.data !== dia) { dia = r.data; html += `<div class="dia-grupo">${diaTxt(dia)}</div>`; }
+        const s = situacao(r), fim = (() => { const [h, m] = r.hora.split(":").map(Number), t = h * 60 + m + Number(r.duracao); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; })();
+        html += `<div class="reserva ${s === "cancelado" || s === "expirado" ? "apagada" : ""}">
+          <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo ${s}">${SELO[s]}</span></div>
+          <div><b>${esc(r.nome)}</b> · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a> · código ${esc(r.id)}</div>
+          <div class="serv">${esc(r.servico)}</div>
+          <div class="serv">Valor aprox. ${CFG.moeda} ${esc(r.valor)} · sinal ${CFG.moeda} ${esc(r.sinal)}${s === "aguardando_sinal" ? ` · guardado até ${new Date(Number(r.expira)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
+          ${r.obs ? `<div class="obs">📝 ${esc(r.obs)}</div>` : ""}
+          <div class="botoes">
+            ${s === "aguardando_sinal" || s === "expirado" ? `<button class="btn zap" data-confirmar="${esc(r.id)}">✅ Recebi o sinal · confirmar</button>` : ""}
+            ${s === "confirmado" ? `<button class="btn sec" data-avisar="${esc(r.id)}">Mandar confirmação de novo</button>` : ""}
+            ${s !== "cancelado" ? `<button class="btn ghost" data-cancelar="${esc(r.id)}">Cancelar</button>` : ""}
+          </div></div>`;
+      });
+      app.innerHTML = html;
+      $("#todas").onclick = () => { verTodas = !verTodas; desenhar(); };
+      $("#atualizar").onclick = carregar;
+      $$("[data-confirmar]").forEach(b => b.onclick = async () => {
+        b.disabled = true; b.textContent = "Confirmando…";
+        try { const { reserva } = await A.confirmar(b.dataset.confirmar, pin); trocar(reserva); avisar(reserva); toast("Confirmado! Agora é só enviar a mensagem para a cliente."); }
+        catch (e) { toast(e.message); b.disabled = false; }
+      });
+      $$("[data-avisar]").forEach(b => b.onclick = () => avisar(lista.find(r => r.id === b.dataset.avisar)));
+      $$("[data-cancelar]").forEach(b => b.onclick = async () => {
+        const r = lista.find(x => x.id === b.dataset.cancelar);
+        if (!confirm(`Cancelar o horário de ${r.nome} (${A.dataBR(r.data)} às ${r.hora})? O horário fica livre para outra cliente.`)) return;
+        try { const { reserva } = await A.cancelar(r.id, pin); trocar(reserva); toast("Cancelado. O horário ficou livre."); }
+        catch (e) { toast(e.message); }
+      });
+    }
+    function trocar(r) { const i = lista.findIndex(x => x.id === r.id); if (i >= 0) lista[i] = Object.assign(lista[i], r); desenhar(); }
+    // abre o WhatsApp da cliente com a confirmação pronta (o salão só aperta enviar)
+    function avisar(r) {
+      const t = `Olá, ${r.nome}! 💅\nSeu horário no *${CFG.nome}* está *CONFIRMADO* ✅\n\n📅 ${diaTxt(r.data)} às ${r.hora}\n💳 Sinal recebido: ${CFG.moeda} ${r.sinal}\n🔖 Código: ${r.id}\n\nQualquer imprevisto, me avise por aqui. Até lá!`;
+      window.open(`https://wa.me/${r.whatsapp}?text=${encodeURIComponent(t)}`, "_blank");
+    }
+    if (pin) carregar(); else telaEntrar();
+  })();
+  </script>
+</body>
+</html>

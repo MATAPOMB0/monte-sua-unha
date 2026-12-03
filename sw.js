@@ -1,8 +1,8 @@
 // Faz o app abrir rápido e funcionar sem internet.
 // Ao mudar arquivos do app, troque a versão abaixo para as clientes receberem a atualização.
-const VERSAO = "unhas-v4";
+const VERSAO = "unhas-v5";
 const ARQUIVOS = [
-  "./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "app.js", "agenda.js", "config.js", "manifest.webmanifest",
   "maos/mao-muito-clara.jpg", "maos/mao-clara.jpg", "maos/mao-media.jpg",
   "maos/mao-morena.jpg", "maos/mao-retinta.jpg",
   "icones/icone-192.png", "icones/icone-512.png"
