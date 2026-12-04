@@ -9,7 +9,9 @@
     let pin = sessionStorage.getItem("pin-salao") || "", lista = [], verTodas = false, toastT, form = null, ultDia = "";
     const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); };
     const situacao = r => r.status === "aguardando_sinal" && Number(r.expira) <= Date.now() ? "expirado" : r.status;
-    const SELO = { aguardando_sinal: "⏳ Aguardando sinal", confirmado: "✅ Confirmado", cancelado: "Cancelado", expirado: "Expirou (não pagou)" };
+    const SELO = { aguardando_sinal: "⏳ Aguardando sinal", confirmado: "✅ Confirmado", cancelado: "Cancelado", cancelado_cliente: "❌ Cliente desmarcou", expirado: "Expirou (não pagou)" };
+    const cancelada = s => String(s).indexOf("cancelado") === 0;
+    const DEVOL = { pendente: "💸 Devolver o sinal", feita: "✔️ Sinal devolvido", nao: "Sinal fica com o salão (desmarcou em cima da hora)" };
 
     function telaEntrar(erro) {
       if (typeof mostrarAbas === "function") mostrarAbas(false);
@@ -36,6 +38,7 @@
       let html = `${A.modoTeste() ? `<div class="modo-teste">Modo teste: as reservas ficam só neste aparelho. Para valer de verdade, ligue a planilha (veja COMO-LIGAR).</div>` : ""}
         <div class="barra-topo"><h2 style="margin:0">Agenda ${pend ? `<small class="leve">· ${pend} esperando sinal</small>` : ""}</h2>
         <div class="filtros"><button class="chip ${verTodas ? "on" : ""}" id="todas">Mostrar canceladas</button><button class="chip" id="atualizar">↻ Atualizar</button></div></div>
+        ${devolverHTML()}
         ${form ? formHTML() : `<div class="acoes-topo"><button class="btn" id="novo-cli">＋ Novo horário</button><button class="btn sec" id="novo-blq">⛔ Bloquear horário</button></div>`}`;
       if (!vis.length) html += `<p class="vazio">Nenhum agendamento por enquanto.</p>`;
       let dia = "";
@@ -44,22 +47,23 @@
         const s = situacao(r), fim = (() => { const [h, m] = r.hora.split(":").map(Number), t = h * 60 + m + Number(r.duracao); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; })();
         const blq = r.tipo === "bloqueio";
         if (blq) {
-          html += `<div class="reserva bloqueio ${s === "cancelado" ? "apagada" : ""}">
+          html += `<div class="reserva bloqueio ${cancelada(s) ? "apagada" : ""}">
             <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo cancelado">⛔ Bloqueado</span></div>
             <div><b>${esc(r.nome)}</b></div>
-            ${s !== "cancelado" ? `<div class="botoes"><button class="btn ghost" data-cancelar="${esc(r.id)}">Liberar esse horário</button></div>` : ""}</div>`;
+            ${!cancelada(s) ? `<div class="botoes"><button class="btn ghost" data-cancelar="${esc(r.id)}">Liberar esse horário</button></div>` : ""}</div>`;
           return;
         }
-        html += `<div class="reserva ${s === "cancelado" || s === "expirado" ? "apagada" : ""}">
+        html += `<div class="reserva ${cancelada(s) || s === "expirado" ? "apagada" : ""}">
           <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo ${s}">${SELO[s]}</span></div>
           <div><b>${esc(r.nome)}</b>${r.whatsapp ? ` · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a>` : ""} · código ${esc(r.id)}</div>
           <div class="serv">${esc(r.servico)}</div>
           <div class="serv">${Number(r.valor) ? `Valor aprox. ${CFG.moeda} ${esc(r.valor)} · ` : ""}${Number(r.sinal) ? `sinal ${CFG.moeda} ${esc(r.sinal)}` : "lançado pelo salão"}${s === "aguardando_sinal" ? ` · guardado até ${new Date(Number(r.expira)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
           ${r.obs ? `<div class="obs">📝 ${esc(r.obs)}</div>` : ""}
+          ${s === "cancelado_cliente" && Number(r.sinal) && DEVOL[r.devolucao] ? `<div class="serv"><b>${DEVOL[r.devolucao]}</b></div>` : ""}
           <div class="botoes">
             ${s === "aguardando_sinal" || s === "expirado" ? `<button class="btn zap" data-confirmar="${esc(r.id)}">✅ Recebi o sinal · confirmar</button>` : ""}
             ${s === "confirmado" && r.whatsapp ? `<button class="btn sec" data-avisar="${esc(r.id)}">Mandar confirmação${Number(r.sinal) ? " de novo" : ""}</button>` : ""}
-            ${s !== "cancelado" ? `<button class="btn ghost" data-cancelar="${esc(r.id)}">Cancelar</button>` : ""}
+            ${!cancelada(s) ? `<button class="btn ghost" data-cancelar="${esc(r.id)}">Cancelar</button>` : ""}
           </div></div>`;
       });
       app.innerHTML = html;
@@ -74,6 +78,13 @@
         try { const { reserva } = await A.confirmar(b.dataset.confirmar, pin); trocar(reserva); avisar(reserva); toast("Confirmado! Agora é só enviar a mensagem para a cliente."); }
         catch (e) { toast(e.message); b.disabled = false; }
       });
+      $$("[data-devolvido]").forEach(b => b.onclick = async () => {
+        const r = lista.find(x => x.id === b.dataset.devolvido);
+        if (!confirm(`Você já devolveu o sinal de ${CFG.moeda} ${r.sinal} para ${r.nome} no app do banco?`)) return;
+        b.disabled = true; b.textContent = "Salvando…";
+        try { await A.devolvido(r.id, pin); r.devolucao = "feita"; desenhar(); toast("Anotado: sinal devolvido."); }
+        catch (e) { toast(e.message); b.disabled = false; b.textContent = "Já devolvi"; }
+      });
       $$("[data-avisar]").forEach(b => b.onclick = () => avisar(lista.find(r => r.id === b.dataset.avisar)));
       $$("[data-cancelar]").forEach(b => b.onclick = async () => {
         const r = lista.find(x => x.id === b.dataset.cancelar);
@@ -81,6 +92,15 @@
         try { const { reserva } = await A.cancelar(r.id, pin); trocar(reserva); toast("Cancelado. O horário ficou livre."); }
         catch (e) { toast(e.message); }
       });
+    }
+    // clientes que desmarcaram com antecedência: o salão precisa devolver o sinal
+    function devolverHTML() {
+      const l = lista.filter(r => r.devolucao === "pendente");
+      if (!l.length) return "";
+      return `<div class="devolver"><h3>💸 Sinal para devolver</h3>
+        <p class="sub">Estas clientes desmarcaram com antecedência. Devolva pelo app do banco: <b>Pix › o Pix que ela pagou › Devolver</b>. O dinheiro volta para a mesma conta. Depois toque em "Já devolvi".</p>
+        ${l.map(r => `<div class="devolver-item"><div><b>${esc(r.nome)}</b> · <b>${CFG.moeda} ${esc(r.sinal)}</b><small>${diaTxt(r.data)} às ${esc(r.hora)} · código ${esc(r.id)}${r.whatsapp ? ` · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</small></div>
+          <button class="btn sec" data-devolvido="${esc(r.id)}">Já devolvi</button></div>`).join("")}</div>`;
     }
     // ---------- lançar horário pelo salão (Prit, telefone, WhatsApp, bloqueio) ----------
     const DURS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];

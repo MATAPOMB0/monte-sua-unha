@@ -79,6 +79,21 @@
       delete r.acao; l.push(r); gravarTeste(l);
       return { ok: true, id: r.id, expira: r.expira };
     }
+    if (d.acao === "desmarcar") {
+      const r = l.find(x => String(x.id).toUpperCase() === String(d.id || "").trim().toUpperCase());
+      const zap = String(d.whatsapp || "").replace(/\D/g, "");
+      if (!r || String(r.whatsapp || "").replace(/\D/g, "").slice(-8) !== zap.slice(-8)) throw new Error("Não achei esse agendamento. Confira o código e o WhatsApp.");
+      if (String(r.status).indexOf("cancelado") === 0) throw new Error("Esse horário já foi desmarcado.");
+      if (!ativa(r)) throw new Error("Esse horário não está mais reservado (o prazo do sinal acabou).");
+      const horas = (new Date(r.data + "T" + r.hora + ":00").getTime() - Date.now()) / 3600000;
+      if (horas <= 0) throw new Error("Esse horário já passou. Fale com o salão pelo WhatsApp.");
+      const limite = AG.horasCancelamento !== undefined && AG.horasCancelamento !== "" ? Number(AG.horasCancelamento) : 24;
+      const devolve = horas >= limite && Number(r.sinal) > 0;
+      const resumo = { id: r.id, data: r.data, hora: r.hora, servico: r.servico, sinal: Number(r.sinal), nome: r.nome, status: r.status };
+      if (!d.confirmar) return { ok: true, reserva: resumo, horasFaltam: Math.floor(horas), devolve, limite };
+      r.status = "cancelado_cliente"; r.devolucao = devolve ? "pendente" : "nao"; gravarTeste(l);
+      return { ok: true, reserva: resumo, devolve, limite };
+    }
     if (d.pin !== (AG.pinTeste || "1234")) throw new Error("Senha errada");
     if (d.acao === "lista") return { ok: true, reservas: l };
     if (d.acao === "entrar") return { ok: true };
@@ -95,6 +110,7 @@
     const r = l.find(x => x.id === d.id); if (!r) throw new Error("Reserva não encontrada");
     if (d.acao === "confirmar") r.status = "confirmado";
     if (d.acao === "cancelar") r.status = "cancelado";
+    if (d.acao === "devolvido") r.devolucao = "feita";
     gravarTeste(l);
     return { ok: true, reserva: r };
   }
@@ -258,6 +274,8 @@
     trocarSenha: (nova, pin) => chamar({ acao: "trocarSenha", nova, pin }),
     confirmar: (id, pin) => chamar({ acao: "confirmar", id, pin }),
     cancelar: (id, pin) => chamar({ acao: "cancelar", id, pin }),
+    desmarcar: (id, whatsapp, confirmar) => chamar({ acao: "desmarcar", id, whatsapp, confirmar: !!confirmar }),
+    devolvido: (id, pin) => chamar({ acao: "devolvido", id, pin }),
     adicionar: (dados, pin) => chamar(Object.assign({ acao: "adicionar", pin }, dados)),
     sinal: valor => Math.ceil(valor * AG.sinalPercentual / 100),
     pixCopiaECola, qrSVG: QR.svg

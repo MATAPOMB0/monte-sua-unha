@@ -205,6 +205,12 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .termos ul { padding-left: 18px; margin: 0 0 8px; }
 .termos b { color: var(--ink); }
 
+/* desmarcar horário */
+.dm-aviso { border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; background: #fff4e5; border: 1px solid #f3d9b1; }
+.dm-aviso.ok { background: #eaf7ef; border-color: #bfe3cc; }
+.dm-aviso small { color: var(--ink-2); }
+.dm-sim { background: #b3393f; }
+
 /* tela "só agendar" */
 .ag-direto { max-width: 640px; margin: 0 auto; }
 .ag-voltar { padding: 6px 0; margin-bottom: 6px; }

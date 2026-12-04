@@ -643,10 +643,11 @@
   function render() {
     salvar();
     app.classList.remove("tela-entra"); void app.offsetWidth; app.classList.add("tela-entra");
-    if (st.tela === "agendar" && !agendaLigada()) st.tela = "inicio";
-    document.body.dataset.tela = ["quiz", "montador", "minhamao", "agendar"].includes(st.tela) ? st.tela : "inicio";
+    if ((st.tela === "agendar" || st.tela === "desmarcar") && !agendaLigada()) st.tela = "inicio";
+    document.body.dataset.tela = ["quiz", "montador", "minhamao", "agendar", "desmarcar"].includes(st.tela) ? st.tela : "inicio";
     if (st.tela === "quiz") renderQuiz();
     else if (st.tela === "agendar") renderAgendarDireto();
+    else if (st.tela === "desmarcar") renderDesmarcar();
     else if (st.tela === "montador") renderMontador();
     else if (st.tela === "minhamao") renderMinhaMao();
     else renderInicio();
@@ -1338,7 +1339,7 @@
       <h3>3. Cancelamento e remarcação por você</h3>
       <ul><li><b>Até ${h} horas antes do horário:</b> você recebe o sinal de volta, ou ele passa para um novo horário, como preferir.</li>
         <li><b>Com menos de ${h} horas, ou se não comparecer sem avisar:</b> o sinal fica com o salão, para compensar o horário que ficou reservado e não pôde ser oferecido a outra cliente (Código Civil, arts. 418 e 420).</li></ul>
-      <p>Para cancelar ou remarcar, fale com o salão pelo WhatsApp informando o código do agendamento.</p>
+      <p>Para cancelar, use <b>"Desmarcar meu horário"</b> no menu do app, com o código do agendamento e o seu WhatsApp. O app mostra antes se o sinal volta. Para remarcar, fale com o salão pelo WhatsApp. Quando o sinal volta, o salão devolve por Pix para a mesma conta que pagou.</p>
       ${t ? `<h3>4. Atrasos</h3><p>A tolerância é de <b>${t} minutos</b>. Depois disso, o atendimento pode ser reduzido para não atrasar a próxima cliente, ou remarcado. Se não houver tempo para fazer o serviço, conta como falta (item 3).</p>` : ""}
       <h3>${t ? 5 : 4}. Cancelamento pelo salão</h3>
       <p>Se o salão precisar cancelar ou mudar o seu horário, você escolhe: receber o sinal de volta integralmente ou remarcar sem custo.</p>
@@ -1364,6 +1365,82 @@
       <ul>${regrasResumo().map(x => `<li>${x}</li>`).join("")}</ul>
       <button type="button" class="link" id="ver-regras">Ler as regras completas</button>
       <label class="aceite"><input type="checkbox" id="f-aceite" ${st.cliente.aceite === TERMOS_VERSAO ? "checked" : ""}><span>Li e aceito as regras do agendamento</span></label></div>`;
+  }
+
+  // ---------- a cliente desmarca o horário ----------
+  let DM = null; // { id, zap, previa, feito, carregando }
+  function abrirDesmarcar() {
+    const r = st.ag && st.ag.reserva;
+    DM = { id: r && r.id ? r.id : "", zap: st.cliente.zap || "", previa: null, feito: null };
+    st.tela = "desmarcar"; render(); scrollTo(0, 0);
+  }
+  function renderDesmarcar() {
+    if (!DM) DM = { id: "", zap: st.cliente.zap || "", previa: null, feito: null };
+    const fim = DM.feito, pv = DM.previa;
+    const quando = r => quandoTxt(r.data, r.hora);
+    let corpo;
+    if (fim) {
+      const r = fim.reserva;
+      corpo = `<div class="sinal-box ok"><h3>Horário desmarcado ✅</h3>
+        <p>${esc(quando(r))} ficou livre.</p>
+        ${r.sinal > 0 ? (fim.devolve
+          ? `<p>Você vai receber o sinal de <b>${dinheiro(r.sinal)}</b> de volta, por Pix, na mesma conta que pagou. O salão já foi avisado.</p>`
+          : `<p class="sub">Como faltavam menos de ${fim.limite} horas, o sinal de ${dinheiro(r.sinal)} fica com o salão, como nas regras do agendamento.</p>`) : ""}
+        <button class="btn zap full" id="dm-zap">Avisar o salão no WhatsApp</button>
+        <button class="btn ghost full" id="dm-inicio">Voltar ao início</button></div>`;
+    } else if (pv) {
+      const r = pv.reserva, aguardando = r.status === "aguardando_sinal";
+      corpo = `<div class="resumo"><div class="resumo-linha"><span>Horário</span><span>${esc(quando(r))}</span></div>
+          <div class="resumo-linha"><span>Serviço</span><span>${esc(String(r.servico).split(" · ").slice(0, 2).join(" · "))}</span></div>
+          <div class="resumo-linha"><span>Código</span><span>${esc(r.id)}</span></div></div>
+        ${r.sinal > 0 ? (pv.devolve
+          ? `<div class="dm-aviso ok">✅ Faltam <b>${pv.horasFaltam} horas</b>. Você recebe o sinal de <b>${dinheiro(r.sinal)}</b> de volta${aguardando ? " (se já tiver pago)" : ""}.</div>`
+          : `<div class="dm-aviso">⚠️ Faltam menos de <b>${pv.limite} horas</b>. Pelas regras que você aceitou, o sinal de <b>${dinheiro(r.sinal)}</b> fica com o salão${aguardando ? " (se já tiver pago)" : ""}.<br><small>Se quiser só mudar o dia, fale com o salão pelo WhatsApp antes de desmarcar.</small></div>`) : ""}
+        <div class="acoes">
+          <button class="btn full dm-sim" id="dm-confirmar">Sim, desmarcar meu horário</button>
+          <button class="btn ghost full" id="dm-manter">Não, manter o horário</button>
+        </div>`;
+    } else {
+      corpo = `<p class="sub">Coloque o código que apareceu quando você agendou (ele também está na mensagem que você mandou no WhatsApp).</p>
+        <label class="campo"><span>Código do agendamento</span><input id="dm-id" value="${esc(DM.id)}" placeholder="Ex.: A1B2C3" autocapitalize="characters" autocomplete="off" maxlength="12"></label>
+        <label class="campo"><span>WhatsApp usado no agendamento</span><input id="dm-zap" type="tel" inputmode="tel" value="${esc(DM.zap)}" placeholder="(69) 99999-9999"></label>
+        <div class="acoes"><button class="btn full" id="dm-ver">Continuar</button></div>`;
+    }
+    app.innerHTML = `<div class="painel ag-direto">
+      <button class="btn ghost ag-voltar" id="dm-voltar">‹ Início</button>
+      <h2>Desmarcar meu horário</h2>
+      ${corpo}
+      ${fim ? "" : `<p class="obs-preco">Se você desmarcar com ${horasCanc()} horas ou mais de antecedência, o sinal volta. <button class="link" id="dm-regras">Ver as regras</button></p>`}
+    </div>`;
+    const ir = () => { DM = null; st.tela = "inicio"; render(); scrollTo(0, 0); };
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    on("#dm-voltar", ir); on("#dm-inicio", ir); on("#dm-regras", abrirRegras);
+    on("#dm-manter", () => { DM.previa = null; render(); });
+    on("#dm-ver", async b => {
+      const bt = $("#dm-ver");
+      DM.id = $("#dm-id").value.trim().toUpperCase(); DM.zap = $("#dm-zap").value;
+      if (!DM.id) return toast("Coloque o código do agendamento");
+      const zap = zapCliente(DM.zap); if (zap.length < 12) return toast("Confira o WhatsApp com DDD");
+      bt.disabled = true; bt.textContent = "Procurando…";
+      try { DM.previa = await AGD.desmarcar(DM.id, zap, false); render(); }
+      catch (e) { toast(e.message || "Não deu certo. Tente de novo."); bt.disabled = false; bt.textContent = "Continuar"; }
+    });
+    on("#dm-confirmar", async () => {
+      const bt = $("#dm-confirmar"); bt.disabled = true; bt.textContent = "Desmarcando…";
+      try {
+        DM.feito = await AGD.desmarcar(DM.id, zapCliente(DM.zap), true); DM.previa = null;
+        const r = st.ag && st.ag.reserva;
+        if (r && String(r.id).toUpperCase() === DM.id) st.ag = { data: "", hora: "", reserva: null };
+        Object.keys(HORAS_CACHE).forEach(k => delete HORAS_CACHE[k]);
+        salvarJa(); render(); scrollTo(0, 0);
+      } catch (e) { toast(e.message || "Não deu certo. Tente de novo."); bt.disabled = false; bt.textContent = "Sim, desmarcar meu horário"; }
+    });
+    on("#dm-zap", () => {
+      const f = DM.feito, r = f.reserva;
+      const L = [`Olá! Desmarquei meu horário pelo app.`, `*Nome:* ${r.nome}`, `*Horário:* ${quando(r)}`, `*Código:* ${r.id}`];
+      if (r.sinal > 0) L.push(f.devolve ? `Desmarquei com mais de ${f.limite}h de antecedência. Fico no aguardo da devolução do sinal de ${dinheiro(r.sinal)} 🙏` : `Sei que o sinal de ${dinheiro(r.sinal)} fica com o salão, como nas regras.`);
+      window.open(`https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(L.join("\n"))}`, "_blank");
+    });
   }
 
   function reservaValida() {
@@ -1407,7 +1484,8 @@
         <p>Seu horário: <b>${quandoTxt(r.data, r.hora)}</b> · código <b>${r.id}</b></p>
         <p class="sub">Assim que o salão conferir o sinal, você recebe a confirmação${st.cliente.email ? " no seu e-mail e" : ""} pelo WhatsApp.</p>
         <button class="btn zap full" id="ag-zap">Abrir o WhatsApp de novo</button>
-        <button class="btn ghost full" id="ag-novo">Fazer outro agendamento</button></div>`;
+        <button class="btn ghost full" id="ag-novo">Fazer outro agendamento</button>
+        <button class="link" id="ag-desmarcar" style="margin-top:8px">Preciso desmarcar este horário</button></div>`;
     }
     return `<div class="sinal-box">
       <h3>Falta só o sinal 💳</h3>
@@ -1512,6 +1590,7 @@
     };
     const bp = $("#ag-paguei", p); if (bp) bp.onclick = () => { r.pago = true; salvarJa(); enviar(); atualizar(); };
     const bz = $("#ag-zap", p); if (bz) bz.onclick = enviar;
+    const bdm = $("#ag-desmarcar", p); if (bdm) bdm.onclick = abrirDesmarcar;
     const cont = $("#ag-cont", p);
     if (cont && r) {
       const tic = () => {
@@ -1773,6 +1852,7 @@
     camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     zap: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+    xcal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>',
     doc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/>',
     chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'
   };
@@ -1787,6 +1867,7 @@
       <button data-m="foto">${ic("camera")}Usar foto da minha mão</button>
       ${agendaLigada() ? `<button data-m="agendar">${ic("cal")}Agendar horário</button>` : ""}
       ${zap ? `<a href="${zap}" target="_blank" rel="noopener">${ic("zap")}Falar no WhatsApp</a>` : ""}
+      ${agendaLigada() ? `<button data-m="desmarcar">${ic("xcal")}Desmarcar meu horário</button>` : ""}
       ${agendaLigada() ? `<button data-m="regras">${ic("doc")}Regras e privacidade</button>` : ""}
       <div class="g-sep"></div>
       <a href="salao.html" class="g-salao">${ic("chave")}Área do salão</a>`;
@@ -1809,6 +1890,7 @@
     else if (m === "quiz") { st.quiz = { i: 0, r: {} }; st.tela = "quiz"; }
     else if (m === "foto") { st.passo = 3; return abrirMinhaMao(false); }
     else if (m === "regras") return abrirRegras();
+    else if (m === "desmarcar") return abrirDesmarcar();
     else return;
     render(); scrollTo(0, 0);
   };
