@@ -16,7 +16,7 @@
   // o que o salão pode mudar pelo painel
   const TROCA = ["nome", "slogan", "cidade", "whatsapp", "cor", "tecnicas", "pedrarias"];
   const JUNTA = ["servicos", "comprimentos", "acabamentos", "decoracoes"];
-  const AGENDA = ["sinalPercentual", "minutosParaPagar", "diasAFrente", "intervalo", "antecedenciaMinutos", "horarios", "folgas", "pix"];
+  const AGENDA = ["sinalPercentual", "minutosParaPagar", "diasAFrente", "intervalo", "antecedenciaMinutos", "horasCancelamento", "toleranciaAtraso", "regrasExtras", "horarios", "folgas", "pix"];
   function aplicar(c) {
     if (!c || typeof c !== "object") return;
     TROCA.forEach(k => { if (c[k] !== undefined && c[k] !== null && c[k] !== "") S[k] = c[k]; });

@@ -190,6 +190,7 @@
         agenda: {
           sinalPercentual: pz(ag, "sinalPercentual", 30), minutosParaPagar: pz(ag, "minutosParaPagar", 30), diasAFrente: pz(ag, "diasAFrente", 30),
           intervalo: pz(ag, "intervalo", 30), antecedenciaMinutos: pz(ag, "antecedenciaMinutos", 120),
+          horasCancelamento: pz(ag, "horasCancelamento", 24), toleranciaAtraso: pz(ag, "toleranciaAtraso", 15), regrasExtras: pz(ag, "regrasExtras", ""),
           horarios: {}, folgas: copia(ag.folgas || []), pix: Object.assign({ chave: "", nome: "", cidade: "" }, copia(ag.pix || {}))
         }
       };
@@ -254,12 +255,18 @@
           <h3>Pedrarias</h3>${linhaPT("pedrarias", "Pedraria", "Strass, pérolas, charms", e.pedrarias, true)}`)}
         ${sec("horarios", "Horários de atendimento", "Dias e horas em que a cliente pode marcar", `<div id="aj-horarios">${horariosHTML()}</div>`)}
         ${sec("folgas", "Dias fechados", "Feriados, férias, folgas", `<div id="aj-folgas">${folgasHTML()}</div>`)}
-        ${sec("agenda", "Regras da agenda", "Sinal, prazo do Pix e antecedência", `
+        ${sec("agenda", "Regras da agenda", "Sinal, cancelamento, atraso e regras para a cliente", `
           <div class="aj-linha"><div class="aj-nome"><b>Sinal para garantir o horário</b><small>% do valor, pago no Pix</small></div><label class="aj-n"><span>%</span>${num("agenda.sinalPercentual", ag.sinalPercentual, 'max="100"')}</label></div>
           <div class="aj-linha"><div class="aj-nome"><b>Tempo para pagar o sinal</b><small>Depois disso o horário volta a ficar livre</small></div><label class="aj-n"><span>min</span>${num("agenda.minutosParaPagar", ag.minutosParaPagar)}</label></div>
           <div class="aj-linha"><div class="aj-nome"><b>Agenda aberta para</b><small>Quantos dias para a frente a cliente vê</small></div><label class="aj-n"><span>dias</span>${num("agenda.diasAFrente", ag.diasAFrente)}</label></div>
           <div class="aj-linha"><div class="aj-nome"><b>Horários de quanto em quanto</b><small>Ex.: 30 = 9:00, 9:30, 10:00…</small></div><label class="aj-n"><span>min</span>${num("agenda.intervalo", ag.intervalo)}</label></div>
-          <div class="aj-linha"><div class="aj-nome"><b>Antecedência mínima</b><small>Para marcar no mesmo dia</small></div><label class="aj-n"><span>horas</span>${num("agenda.antecedenciaMinutos/60", +(ag.antecedenciaMinutos / 60).toFixed(2))}</label></div>`)}
+          <div class="aj-linha"><div class="aj-nome"><b>Antecedência mínima</b><small>Para marcar no mesmo dia</small></div><label class="aj-n"><span>horas</span>${num("agenda.antecedenciaMinutos/60", +(ag.antecedenciaMinutos / 60).toFixed(2))}</label></div>
+          <h3>Regras para a cliente</h3>
+          <p class="sub">A cliente precisa marcar "Li e aceito" antes de reservar. O texto é montado sozinho com base no Código de Defesa do Consumidor, no Código Civil e na LGPD. É um modelo: se quiser, peça para um advogado conferir.</p>
+          <div class="aj-linha"><div class="aj-nome"><b>Cancelamento com devolução do sinal</b><small>Cancelou com mais antecedência que isso: o sinal volta</small></div><label class="aj-n"><span>horas</span>${num("agenda.horasCancelamento", ag.horasCancelamento)}</label></div>
+          <div class="aj-linha"><div class="aj-nome"><b>Tolerância de atraso</b><small>0 para não mostrar essa regra</small></div><label class="aj-n"><span>min</span>${num("agenda.toleranciaAtraso", ag.toleranciaAtraso)}</label></div>
+          <label class="campo"><span>Regras extras do salão <small class="leve">(uma por linha)</small></span><textarea data-k="agenda.regrasExtras" rows="4" maxlength="1500" placeholder="Ex.: Não atendemos acompanhantes.&#10;Retoque grátis em até 3 dias se descolar.">${esc(ag.regrasExtras)}</textarea></label>
+          <a class="link" href="index.html" target="_blank" rel="noopener" style="font-size:13px">Ver como a cliente vê ↗ (menu › Regras e privacidade)</a>`)}
         ${sec("pix", "Pix do sinal", "Para onde vai o dinheiro do sinal", `
           <div class="campo"><span>Tipo da chave</span><div class="aj-tipos">${[["celular", "Celular"], ["cpf", "CPF/CNPJ"], ["email", "E-mail"], ["aleatoria", "Aleatória"]].map(([k, n]) => `<button type="button" class="chip ${tipoPix === k ? "on" : ""}" data-tipo-pix="${k}">${n}</button>`).join("")}</div></div>
           <label class="campo"><span>Chave Pix</span><input data-k="agenda.pix.chave" value="${esc(tipoPix === "celular" ? String(ag.pix.chave).replace(/^\+55/, "") : ag.pix.chave)}" placeholder="${{ celular: "69 99999-9999", cpf: "Só os números", email: "nome@email.com", aleatoria: "Cole a chave aleatória" }[tipoPix]}"></label>

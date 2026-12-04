@@ -183,6 +183,28 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .h-so-agendar small { color: var(--ink-2); font-size: 12px; }
 .h-so-agendar i { font-style: normal; color: var(--rose-d); font-size: 18px; }
 
+/* regras do agendamento */
+.regras-box { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px; margin: 6px 0 12px; font-size: 13px; }
+.regras-box > b { display: block; margin-bottom: 6px; font-size: 14px; }
+.regras-box ul { margin: 0 0 6px; padding-left: 18px; color: var(--ink-2); }
+.regras-box li { margin-bottom: 4px; }
+.regras-box li b { color: var(--ink); }
+.regras-box .link { font-size: 13px; padding: 0; }
+.aceite { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-weight: 600; font-size: 14px; cursor: pointer; }
+.aceite input { width: 22px; height: 22px; accent-color: var(--rose-d); flex: none; }
+.modal-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(40, 20, 25, .45); display: flex; align-items: flex-end; justify-content: center; }
+.modal { position: relative; background: #fff; width: 100%; max-width: 620px; max-height: 88vh; border-radius: 22px 22px 0 0; padding: 22px 18px 18px; display: flex; flex-direction: column; animation: sobe .25s ease both; }
+@media (min-width: 700px) { .modal-fundo { align-items: center; } .modal { border-radius: 22px; } }
+.modal-x { top: 10px; right: 10px; }
+.modal-corpo { overflow-y: auto; margin-bottom: 14px; padding-right: 4px; }
+.modal-aberto { overflow: hidden; }
+.termos h2 { font-size: 24px; margin-bottom: 2px; }
+.termos h3 { font-size: 15px; margin: 16px 0 4px; }
+.termos p, .termos li { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.termos p { margin: 0 0 8px; }
+.termos ul { padding-left: 18px; margin: 0 0 8px; }
+.termos b { color: var(--ink); }
+
 /* tela "só agendar" */
 .ag-direto { max-width: 640px; margin: 0 auto; }
 .ag-voltar { padding: 6px 0; margin-bottom: 6px; }

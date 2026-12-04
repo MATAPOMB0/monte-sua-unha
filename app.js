@@ -1309,6 +1309,63 @@
     bindPainel(app);
   }
 
+  // ---------- regras do agendamento (termos de uso) ----------
+  // modelo com base no Código de Defesa do Consumidor (Lei 8.078/90),
+  // Código Civil (arras, arts. 417 a 420) e LGPD (Lei 13.709/2018)
+  const TERMOS_VERSAO = "1";
+  const regraNum = (k, d) => { const v = Number(AGD && AGD.cfg[k]); return isFinite(v) && AGD.cfg[k] !== undefined && AGD.cfg[k] !== "" ? v : d; };
+  const horasCanc = () => regraNum("horasCancelamento", 24);
+  const tolerancia = () => regraNum("toleranciaAtraso", 15);
+  function regrasResumo() {
+    const h = horasCanc(), t = tolerancia(), s = AGD.cfg.sinalPercentual;
+    return [
+      `O horário só fica garantido depois do <b>sinal de ${s}%</b> no Pix. O sinal é descontado do valor do serviço.`,
+      `Cancelou ou remarcou <b>até ${h} horas antes</b>? O sinal é devolvido ou vai para o novo horário.`,
+      `Cancelou com <b>menos de ${h} horas</b> ou não veio? O sinal fica com o salão pelo horário reservado.`,
+      t ? `Tolerância de <b>${t} minutos</b> de atraso.` : ""
+    ].filter(Boolean);
+  }
+  function regrasCompletasHTML() {
+    const h = horasCanc(), t = tolerancia(), s = AGD.cfg.sinalPercentual, min = AGD.cfg.minutosParaPagar, n = esc(CFG.nome);
+    const extras = String(AGD.cfg.regrasExtras || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
+    return `<h2>Regras do agendamento</h2>
+      <p class="sub">${n}${CFG.cidade ? " · " + esc(CFG.cidade) : ""} · versão ${TERMOS_VERSAO}</p>
+      <h3>1. Como o horário é garantido</h3>
+      <p>Ao escolher o dia e a hora, o horário fica guardado por ${min} minutos. Ele só é confirmado depois do pagamento do <b>sinal de ${s}%</b> do valor, por Pix. Sem o pagamento nesse prazo, o horário volta a ficar livre.</p>
+      <p>O sinal é parte do pagamento: ele é descontado do valor do serviço no dia do atendimento (Código Civil, art. 417).</p>
+      <h3>2. Valor do serviço</h3>
+      <p>O valor mostrado no app é uma estimativa. A profissional confirma o preço final antes de começar, depois de avaliar as unhas (Código de Defesa do Consumidor, art. 40). Se você não concordar com o valor final antes do início do serviço, pode desistir e recebe o sinal de volta.</p>
+      <h3>3. Cancelamento e remarcação por você</h3>
+      <ul><li><b>Até ${h} horas antes do horário:</b> você recebe o sinal de volta, ou ele passa para um novo horário, como preferir.</li>
+        <li><b>Com menos de ${h} horas, ou se não comparecer sem avisar:</b> o sinal fica com o salão, para compensar o horário que ficou reservado e não pôde ser oferecido a outra cliente (Código Civil, arts. 418 e 420).</li></ul>
+      <p>Para cancelar ou remarcar, fale com o salão pelo WhatsApp informando o código do agendamento.</p>
+      ${t ? `<h3>4. Atrasos</h3><p>A tolerância é de <b>${t} minutos</b>. Depois disso, o atendimento pode ser reduzido para não atrasar a próxima cliente, ou remarcado. Se não houver tempo para fazer o serviço, conta como falta (item 3).</p>` : ""}
+      <h3>${t ? 5 : 4}. Cancelamento pelo salão</h3>
+      <p>Se o salão precisar cancelar ou mudar o seu horário, você escolhe: receber o sinal de volta integralmente ou remarcar sem custo.</p>
+      <h3>${t ? 6 : 5}. Saúde e segurança</h3>
+      <p>Avise nas observações se tiver alergia ou sensibilidade a algum produto. Se as unhas ou a pele estiverem com ferida, inflamação ou micose, a profissional pode não fazer o procedimento para proteger a sua saúde. Nesse caso, o horário é remarcado sem perder o sinal.</p>
+      <h3>${t ? 7 : 6}. Seus dados (LGPD)</h3>
+      <p>Pedimos nome, WhatsApp e, se quiser, e-mail, só para fazer o agendamento e falar com você sobre ele (Lei 13.709/2018). Esses dados ficam guardados na agenda do salão, não são vendidos nem passados para outras empresas. O desenho da unha e as fotos ficam no seu aparelho e só vão para o salão se você mandar pelo WhatsApp. Você pode pedir para ver, corrigir ou apagar os seus dados pelo WhatsApp do salão.</p>
+      ${extras.length ? `<h3>${t ? 8 : 7}. Regras do ${n}</h3><ul>${extras.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <p class="leve">Ao marcar "Li e aceito", você concorda com estas regras. Os seus direitos como consumidora continuam valendo.</p>`;
+  }
+  function abrirRegras() {
+    let m = $("#regras-modal");
+    if (!m) { m = document.createElement("div"); m.id = "regras-modal"; m.className = "modal-fundo"; document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Regras do agendamento"><button class="g-fechar modal-x" aria-label="Fechar">×</button>
+      <div class="modal-corpo termos">${regrasCompletasHTML()}</div>
+      <button class="btn full" id="regras-ok">Entendi</button></div>`;
+    document.body.classList.add("modal-aberto");
+    const fechar = () => { m.remove(); document.body.classList.remove("modal-aberto"); };
+    m.onclick = e => { if (e.target === m || e.target.closest(".modal-x") || e.target.id === "regras-ok") fechar(); };
+  }
+  function regrasBoxHTML() {
+    return `<div class="regras-box"><b>Regras do agendamento</b>
+      <ul>${regrasResumo().map(x => `<li>${x}</li>`).join("")}</ul>
+      <button type="button" class="link" id="ver-regras">Ler as regras completas</button>
+      <label class="aceite"><input type="checkbox" id="f-aceite" ${st.cliente.aceite === TERMOS_VERSAO ? "checked" : ""}><span>Li e aceito as regras do agendamento</span></label></div>`;
+  }
+
   function reservaValida() {
     const r = st.ag && st.ag.reserva;
     return r && (r.pago || r.expira > Date.now()) ? r : null;
@@ -1329,6 +1386,7 @@
       <label class="campo"><span>E-mail <small class="leve">(para receber a confirmação)</small></span><input id="f-email" type="email" inputmode="email" value="${esc(c.email || "")}" placeholder="opcional" autocomplete="email"></label>
       <label class="campo"><span>Observações</span><textarea id="f-obs" placeholder="${direto() ? "Ex.: quero francesinha, tenho alergia a…" : "Ex.: tenho alergia a…, quero a francesinha bem fininha…"}">${esc(c.obs)}</textarea></label>
       ${fotoRefHTML()}
+      ${regrasBoxHTML()}
       <div class="sinal-info">💳 Para garantir o horário é cobrado um <b>sinal de ${AGD.cfg.sinalPercentual}%</b>: <b>${dinheiro(sinal)}</b>. O restante você paga no salão.</div>
       <div class="acoes">
         <button class="btn full" id="reservar" ${ag.data && ag.hora ? "" : "disabled"}>${ag.hora ? `Reservar ${quandoTxt(ag.data, ag.hora)}` : "Escolha dia e horário"}</button>
@@ -1406,6 +1464,7 @@
     if (!c.nome.trim()) { toast("Escreva seu nome 😊"); $("#f-nome").focus(); return; }
     const zap = zapCliente(c.zap);
     if (zap.length < 12) { toast("Confira seu WhatsApp com DDD"); $("#f-zap").focus(); return; }
+    if (c.aceite !== TERMOS_VERSAO) { toast("Leia e aceite as regras do agendamento"); $(".regras-box").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const b = $("#reservar"); b.disabled = true; b.textContent = "Reservando…";
     const e = estAtual(), sinal = AGD.sinal(e.preco);
     const servico = direto()
@@ -1414,7 +1473,8 @@
     try {
       const res = await AGD.reservar({
         data: ag.data, hora: ag.hora, duracao: duracaoAg(), nome: c.nome.trim(), whatsapp: zap, email: (c.email || "").trim(),
-        servico, valor: Math.round(e.preco), sinal, obs: c.obs || ""
+        servico, valor: Math.round(e.preco), sinal,
+        obs: [c.obs || "", `[Aceitou as regras v${TERMOS_VERSAO}: cancelamento até ${horasCanc()}h antes]`].filter(Boolean).join(" ")
       });
       ag.reserva = { id: res.id, expira: Number(res.expira), data: ag.data, hora: ag.hora, sinal, valor: Math.round(e.preco), direto: direto(), pago: false };
       delete HORAS_CACHE[ag.data];
@@ -1437,6 +1497,8 @@
     const zp = $("#f-zap", p); if (zp) zp.oninput = () => { st.cliente.zap = zp.value; salvar(); };
     const em = $("#f-email", p); if (em) em.oninput = () => { st.cliente.email = em.value; salvar(); };
     const rs = $("#reservar", p); if (rs) rs.onclick = reservar;
+    const vr = $("#ver-regras", p); if (vr) vr.onclick = abrirRegras;
+    const ac = $("#f-aceite", p); if (ac) ac.onchange = () => { st.cliente.aceite = ac.checked ? TERMOS_VERSAO : ""; salvar(); };
     const dOn = $(".dia.on", p); if (dOn) dOn.scrollIntoView({ block: "nearest", inline: "center" });
     carregarHoras();
     const r = st.ag.reserva;
@@ -1705,6 +1767,7 @@
     camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     zap: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+    doc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/>',
     chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24">${ICM[n]}</svg>`;
@@ -1718,6 +1781,7 @@
       <button data-m="foto">${ic("camera")}Usar foto da minha mão</button>
       ${agendaLigada() ? `<button data-m="agendar">${ic("cal")}Agendar horário</button>` : ""}
       ${zap ? `<a href="${zap}" target="_blank" rel="noopener">${ic("zap")}Falar no WhatsApp</a>` : ""}
+      ${agendaLigada() ? `<button data-m="regras">${ic("doc")}Regras e privacidade</button>` : ""}
       <div class="g-sep"></div>
       <a href="salao.html" class="g-salao">${ic("chave")}Área do salão</a>`;
   }
@@ -1738,6 +1802,7 @@
     else if (m === "agendar") st.tela = "agendar";
     else if (m === "quiz") { st.quiz = { i: 0, r: {} }; st.tela = "quiz"; }
     else if (m === "foto") { st.passo = 3; return abrirMinhaMao(false); }
+    else if (m === "regras") return abrirRegras();
     else return;
     render(); scrollTo(0, 0);
   };
