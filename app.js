@@ -1629,6 +1629,12 @@
   // ============================================================
   // reserva feita pela tela "só agendar": não manda imagem de design
   const semDesign = () => { const r = st.ag && st.ag.reserva; return r ? !!r.direto : direto(); };
+  // com agendamento: a mensagem leva o resumo das regras aceitas (fica como prova na conversa)
+  function regrasZap(rv) {
+    if (!rv) return [];
+    const txt = regrasResumo().map(x => "• " + x.replace(/<\/?b>/g, "*"));
+    return ["", `*Regras que aceitei no app (versão ${TERMOS_VERSAO}):*`].concat(txt, ["✅ Li e aceito as regras do agendamento."]);
+  }
   function textoPedido() {
     const e = estimativa(st), c = st.cliente;
     const L = [];
@@ -1652,7 +1658,7 @@
       L.push("");
       L.push(`*Valor:* a partir de ${dinheiro(rv && rv.valor ? rv.valor : estimativaBase(st).preco)}`);
       if (c.obs) L.push(`*Obs.:* ${c.obs}`);
-      return L.join("\n");
+      return L.concat(regrasZap(rv)).join("\n");
     }
     L.push(`*Formato:* ${byId(FORMATOS, st.formato).nome}`);
     L.push(`*Comprimento:* ${byId(COMPRIMENTOS, st.comprimento).nome}`);
@@ -1660,7 +1666,7 @@
     L.push("");
     L.push(`*Estimativa:* ${dinheiro(e.preco)} · ${horas(e.tempo)}`);
     if (c.obs) L.push(`*Obs.:* ${c.obs}`);
-    return L.join("\n");
+    return L.concat(regrasZap(rv)).join("\n");
   }
 
   function quebrar(txt, max) {
