@@ -643,11 +643,12 @@
   function render() {
     salvar();
     app.classList.remove("tela-entra"); void app.offsetWidth; app.classList.add("tela-entra");
-    if ((st.tela === "agendar" || st.tela === "desmarcar") && !agendaLigada()) st.tela = "inicio";
-    document.body.dataset.tela = ["quiz", "montador", "minhamao", "agendar", "desmarcar"].includes(st.tela) ? st.tela : "inicio";
+    if (["agendar", "desmarcar", "meus"].includes(st.tela) && !agendaLigada()) st.tela = "inicio";
+    document.body.dataset.tela = ["quiz", "montador", "minhamao", "agendar", "desmarcar", "meus"].includes(st.tela) ? st.tela : "inicio";
     if (st.tela === "quiz") renderQuiz();
     else if (st.tela === "agendar") renderAgendarDireto();
     else if (st.tela === "desmarcar") renderDesmarcar();
+    else if (st.tela === "meus") renderMeus();
     else if (st.tela === "montador") renderMontador();
     else if (st.tela === "minhamao") renderMinhaMao();
     else renderInicio();
@@ -678,7 +679,9 @@
       zap: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 1.8 1.7 3.8 4 4.8l1.2-1.1 1.8.8c-.2 1.2-1 1.8-2.1 1.8C10.6 15.8 8 13 8 10c0-1 .6-1.8 1.7-2l.8 1.8z"/></svg>'
     };
     const zapLink = CFG.whatsapp ? `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("Olá! Vim pelo app " + CFG.nome + " e tenho uma dúvida.")}` : "";
+    const prox = comAgenda ? meusProximos()[0] : null;
     app.innerHTML = `
+      ${prox ? `<button class="h-proximo" id="h-proximo"><span class="h-proximo-ico">${ICO.cal}</span><span><small>Seu próximo horário</small><b>${esc(quandoTxt(prox.data, prox.hora))}</b></span><i>Meus agendamentos →</i></button>` : ""}
       <section class="h-hero">
         <div class="h-texto">
           <span class="h-selo"><i></i>${comAgenda ? "Agenda aberta" : "Monte e mande para o salão"}${CFG.cidade ? " · " + CFG.cidade : ""}</span>
@@ -740,6 +743,7 @@
       else if (b.dataset.go === "montador") st.passo = 0;
       st.tela = b.dataset.go; render(); scrollTo(0, 0);
     });
+    const hp = $("#h-proximo"); if (hp) hp.onclick = abrirMeus;
     $$("[data-insp]", app).forEach(b => b.onclick = () => {
       aplicarInsp(INSP[+b.dataset.insp]); st.tela = "montador"; st.passo = 3; render(); scrollTo(0, 0);
       toast("Inspiração aplicada! Agora é só personalizar.");
@@ -1367,6 +1371,84 @@
       <label class="aceite"><input type="checkbox" id="f-aceite" ${st.cliente.aceite === TERMOS_VERSAO ? "checked" : ""}><span>Li e aceito as regras do agendamento</span></label></div>`;
   }
 
+  // ---------- meus agendamentos (ficam guardados no celular da cliente) ----------
+  const CH_MEUS = "meus-agendamentos";
+  const lerMeus = () => { try { const l = JSON.parse(localStorage.getItem(CH_MEUS) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  const gravarMeus = l => { try { localStorage.setItem(CH_MEUS, JSON.stringify(l.slice(-60))); } catch (e) { /* cheio */ } };
+  function guardarMeu(it) { const l = lerMeus().filter(x => x.id !== it.id); l.push(it); gravarMeus(l); }
+  function atualizarMeu(id, patch) { const l = lerMeus(), it = l.find(x => String(x.id).toUpperCase() === String(id).toUpperCase()); if (it) { Object.assign(it, patch); gravarMeus(l); } }
+  const inicioMs = it => new Date(it.data + "T" + it.hora + ":00").getTime();
+  const ativoMeu = it => it.status === "confirmado" || (it.status === "aguardando_sinal" && (it.pago || !it.expira || it.expira > Date.now()));
+  const meusProximos = () => lerMeus().filter(it => ativoMeu(it) && inicioMs(it) > Date.now()).sort((a, b) => inicioMs(a) - inicioMs(b));
+  // reserva feita antes desta tela existir: entra no histórico
+  (function () { const r = st.ag && st.ag.reserva; if (r && r.id && !lerMeus().some(x => x.id === r.id)) guardarMeu({ id: r.id, data: r.data, hora: r.hora, sinal: r.sinal, valor: r.valor || 0, zap: zapCliente(st.cliente.zap), servico: "", status: "aguardando_sinal", expira: r.expira, pago: !!r.pago, criado: Date.now() }); })();
+
+  function abrirMeus() { DM = null; st.tela = "meus"; render(); scrollTo(0, 0); sincronizarMeus(); }
+  let sincT = 0;
+  async function sincronizarMeus() {
+    const l = lerMeus(); if (!l.length) return;
+    const porZap = {}; l.forEach(it => { if (it.zap) (porZap[it.zap] = porZap[it.zap] || []).push(it.id); });
+    try {
+      for (const z of Object.keys(porZap)) {
+        const itens = await AGD.status(porZap[z], z);
+        itens.forEach(s => { const pt = { status: s.status, devolucao: s.devolucao || "" }; if (s.data) pt.data = s.data; if (s.hora) pt.hora = s.hora; atualizarMeu(s.id, pt); });
+      }
+      sincT = Date.now();
+      if (st.tela === "meus") renderMeus();
+    } catch (e) { /* sem internet: mostra o que tem guardado */ }
+  }
+  function seloMeu(it) {
+    const s = it.status;
+    if (s === "confirmado") return ["ok", "✅ Confirmado"];
+    if (s === "aguardando_sinal" && ativoMeu(it)) return ["esp", it.pago ? "⏳ O salão vai conferir o sinal" : "⏳ Falta pagar o sinal"];
+    if (s === "cancelado_cliente") return ["off", "Desmarcado por você"];
+    if (s === "cancelado") return ["off", "Cancelado pelo salão"];
+    return ["off", "Não confirmado (o sinal não foi pago)"];
+  }
+  function cardMeu(it, futuro) {
+    const [cl, txt] = seloMeu(it);
+    const dev = it.devolucao === "pendente" ? "💸 Sinal: o salão vai devolver" : it.devolucao === "feita" ? "✔️ Sinal devolvido" : "";
+    return `<div class="meu ${cl === "off" ? "apagado" : ""}">
+      <div class="meu-top"><b>${esc(quandoTxt(it.data, it.hora))}</b><span class="meu-selo ${cl}">${txt}</span></div>
+      <small>${esc(it.servico || "Agendamento")}${it.sinal ? ` · sinal ${dinheiro(it.sinal)}` : ""} · código <b>${esc(it.id)}</b></small>
+      ${dev ? `<small class="meu-dev">${dev}</small>` : ""}
+      ${futuro ? `<div class="meu-botoes"><button class="btn sec" data-meu-desm="${esc(it.id)}">Desmarcar</button><button class="btn ghost" data-meu-zap="${esc(it.id)}">Falar com o salão</button></div>` : ""}
+    </div>`;
+  }
+  function renderMeus() {
+    const l = lerMeus(), agora = Date.now();
+    const prox = meusProximos(), ids = new Set(prox.map(x => x.id));
+    const hist = l.filter(it => !ids.has(it.id)).sort((a, b) => inicioMs(b) - inicioMs(a));
+    app.innerHTML = `<div class="painel ag-direto meus">
+      <button class="btn ghost ag-voltar" id="meus-voltar">‹ Início</button>
+      <h2>Meus agendamentos</h2>
+      ${!l.length ? `<p class="sub">Você ainda não tem agendamentos neste celular.</p>
+        <button class="btn full" id="meus-agendar">Agendar horário</button>` : `
+        <h3 class="ag-tit">Próximos</h3>
+        ${prox.length ? prox.map(it => cardMeu(it, true)).join("") : `<p class="sub">Nenhum horário marcado. <button class="link" id="meus-agendar">Agendar agora</button></p>`}
+        ${hist.length ? `<h3 class="ag-tit">Histórico</h3>${hist.map(it => cardMeu(it, false)).join("")}` : ""}
+        <p class="obs-preco">${sincT ? "Atualizado agora." : "Atualizando…"} Se o salão confirmar ou cancelar, aparece aqui.</p>`}
+      <p class="obs-preco">Agendou em outro celular? <button class="link" id="meus-codigo">Desmarcar pelo código</button></p>
+    </div>`;
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    on("#meus-voltar", () => { st.tela = "inicio"; render(); scrollTo(0, 0); });
+    on("#meus-agendar", () => { st.tela = "agendar"; render(); scrollTo(0, 0); });
+    on("#meus-codigo", () => { DM = { id: "", zap: st.cliente.zap || "", previa: null, feito: null, deMeus: true }; st.tela = "desmarcar"; render(); scrollTo(0, 0); });
+    $$("[data-meu-desm]", app).forEach(b => b.onclick = async () => {
+      const it = l.find(x => x.id === b.dataset.meuDesm);
+      b.disabled = true; b.textContent = "Abrindo…";
+      DM = { id: it.id, zap: it.zap || st.cliente.zap || "", previa: null, feito: null, deMeus: true };
+      try { DM.previa = await AGD.desmarcar(DM.id, zapCliente(DM.zap), false); }
+      catch (e) { toast(e.message || "Não deu certo. Tente de novo."); b.disabled = false; b.textContent = "Desmarcar"; sincronizarMeus(); return; }
+      st.tela = "desmarcar"; render(); scrollTo(0, 0);
+    });
+    $$("[data-meu-zap]", app).forEach(b => b.onclick = () => {
+      const it = l.find(x => x.id === b.dataset.meuZap);
+      const t = `Olá! Tenho um horário marcado pelo app: ${quandoTxt(it.data, it.hora)} · código ${it.id}.`;
+      window.open(`https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(t)}`, "_blank");
+    });
+  }
+
   // ---------- a cliente desmarca o horário ----------
   let DM = null; // { id, zap, previa, feito, carregando }
   function abrirDesmarcar() {
@@ -1387,7 +1469,7 @@
           ? `<p>Você vai receber o sinal de <b>${dinheiro(r.sinal)}</b> de volta, por Pix, na mesma conta que pagou. O salão já foi avisado.</p>`
           : `<p class="sub">Como faltavam menos de ${fim.limite} horas, o sinal de ${dinheiro(r.sinal)} fica com o salão, como nas regras do agendamento.</p>`) : ""}
         <button class="btn zap full" id="dm-zap">Avisar o salão no WhatsApp</button>
-        <button class="btn ghost full" id="dm-inicio">Voltar ao início</button></div>`;
+        <button class="btn ghost full" id="dm-inicio">${DM.deMeus ? "Voltar aos meus agendamentos" : "Voltar ao início"}</button></div>`;
     } else if (pv) {
       const r = pv.reserva, aguardando = r.status === "aguardando_sinal";
       corpo = `<div class="resumo"><div class="resumo-linha"><span>Horário</span><span>${esc(quando(r))}</span></div>
@@ -1407,14 +1489,14 @@
         <div class="acoes"><button class="btn full" id="dm-ver">Continuar</button></div>`;
     }
     app.innerHTML = `<div class="painel ag-direto">
-      <button class="btn ghost ag-voltar" id="dm-voltar">‹ Início</button>
+      <button class="btn ghost ag-voltar" id="dm-voltar">‹ ${DM.deMeus ? "Meus agendamentos" : "Início"}</button>
       <h2>Desmarcar meu horário</h2>
       ${corpo}
       ${fim ? "" : `<p class="obs-preco">Se você desmarcar com ${horasCanc()} horas ou mais de antecedência, o sinal volta. <button class="link" id="dm-regras">Ver as regras</button></p>`}
     </div>`;
     const ir = () => { DM = null; st.tela = "inicio"; render(); scrollTo(0, 0); };
     const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
-    on("#dm-voltar", ir); on("#dm-inicio", ir); on("#dm-regras", abrirRegras);
+    on("#dm-voltar", DM.deMeus ? abrirMeus : ir); on("#dm-inicio", DM.deMeus ? abrirMeus : ir); on("#dm-regras", abrirRegras);
     on("#dm-manter", () => { DM.previa = null; render(); });
     on("#dm-ver", async b => {
       const bt = $("#dm-ver");
@@ -1429,6 +1511,7 @@
       const bt = $("#dm-confirmar"); bt.disabled = true; bt.textContent = "Desmarcando…";
       try {
         DM.feito = await AGD.desmarcar(DM.id, zapCliente(DM.zap), true); DM.previa = null;
+        atualizarMeu(DM.id, { status: "cancelado_cliente", devolucao: DM.feito.devolve ? "pendente" : "nao" });
         const r = st.ag && st.ag.reserva;
         if (r && String(r.id).toUpperCase() === DM.id) st.ag = { data: "", hora: "", reserva: null };
         Object.keys(HORAS_CACHE).forEach(k => delete HORAS_CACHE[k]);
@@ -1555,6 +1638,8 @@
         obs: [c.obs || "", `[Aceitou as regras v${TERMOS_VERSAO}: cancelamento até ${horasCanc()}h antes]`].filter(Boolean).join(" ")
       });
       ag.reserva = { id: res.id, expira: Number(res.expira), data: ag.data, hora: ag.hora, sinal, valor: Math.round(e.preco), direto: direto(), pago: false };
+      guardarMeu({ id: res.id, data: ag.data, hora: ag.hora, sinal, valor: Math.round(e.preco), zap,
+        servico: `${byId(SERVICOS, st.servico).nome} · ${byId(TECNICAS, st.tecnica).nome}`, status: "aguardando_sinal", expira: Number(res.expira), criado: Date.now() });
       delete HORAS_CACHE[ag.data];
       salvarJa(); atualizar(true);
       toast("Horário guardado! Agora é só pagar o sinal.");
@@ -1588,7 +1673,7 @@
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Código Pix copiado! Cole no app do banco."))
         .catch(() => { prompt("Copie o código Pix:", t); });
     };
-    const bp = $("#ag-paguei", p); if (bp) bp.onclick = () => { r.pago = true; salvarJa(); enviar(); atualizar(); };
+    const bp = $("#ag-paguei", p); if (bp) bp.onclick = () => { r.pago = true; atualizarMeu(r.id, { pago: true }); salvarJa(); enviar(); atualizar(); };
     const bz = $("#ag-zap", p); if (bz) bz.onclick = enviar;
     const bdm = $("#ag-desmarcar", p); if (bdm) bdm.onclick = abrirDesmarcar;
     const cont = $("#ag-cont", p);
@@ -1853,6 +1938,7 @@
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     zap: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
     xcal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>',
+    lista: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     doc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/>',
     chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'
   };
@@ -1867,7 +1953,7 @@
       <button data-m="foto">${ic("camera")}Usar foto da minha mão</button>
       ${agendaLigada() ? `<button data-m="agendar">${ic("cal")}Agendar horário</button>` : ""}
       ${zap ? `<a href="${zap}" target="_blank" rel="noopener">${ic("zap")}Falar no WhatsApp</a>` : ""}
-      ${agendaLigada() ? `<button data-m="desmarcar">${ic("xcal")}Desmarcar meu horário</button>` : ""}
+      ${agendaLigada() ? `<button data-m="meus">${ic("lista")}Meus agendamentos${meusProximos().length ? ` <span class="g-num">${meusProximos().length}</span>` : ""}</button>` : ""}
       ${agendaLigada() ? `<button data-m="regras">${ic("doc")}Regras e privacidade</button>` : ""}
       <div class="g-sep"></div>
       <a href="salao.html" class="g-salao">${ic("chave")}Área do salão</a>`;
@@ -1891,6 +1977,7 @@
     else if (m === "foto") { st.passo = 3; return abrirMinhaMao(false); }
     else if (m === "regras") return abrirRegras();
     else if (m === "desmarcar") return abrirDesmarcar();
+    else if (m === "meus") return abrirMeus();
     else return;
     render(); scrollTo(0, 0);
   };

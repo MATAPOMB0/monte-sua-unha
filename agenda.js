@@ -94,6 +94,11 @@
       r.status = "cancelado_cliente"; r.devolucao = devolve ? "pendente" : "nao"; gravarTeste(l);
       return { ok: true, reserva: resumo, devolve, limite };
     }
+    if (d.acao === "status") {
+      const zap = String(d.whatsapp || "").replace(/\D/g, "").slice(-8), ids = (d.ids || []).map(x => String(x).toUpperCase());
+      return { ok: true, itens: l.filter(r => ids.includes(String(r.id).toUpperCase()) && String(r.whatsapp || "").replace(/\D/g, "").slice(-8) === zap)
+        .map(r => ({ id: r.id, data: r.data, hora: r.hora, status: r.status === "aguardando_sinal" && Number(r.expira) <= Date.now() ? "expirado" : r.status, devolucao: r.devolucao || "" })) };
+    }
     if (d.pin !== (AG.pinTeste || "1234")) throw new Error("Senha errada");
     if (d.acao === "lista") return { ok: true, reservas: l };
     if (d.acao === "entrar") return { ok: true };
@@ -275,6 +280,7 @@
     confirmar: (id, pin) => chamar({ acao: "confirmar", id, pin }),
     cancelar: (id, pin) => chamar({ acao: "cancelar", id, pin }),
     desmarcar: (id, whatsapp, confirmar) => chamar({ acao: "desmarcar", id, whatsapp, confirmar: !!confirmar }),
+    status: (ids, whatsapp) => chamar({ acao: "status", ids, whatsapp }).then(r => r.itens || []),
     devolvido: (id, pin) => chamar({ acao: "devolvido", id, pin }),
     adicionar: (dados, pin) => chamar(Object.assign({ acao: "adicionar", pin }, dados)),
     sinal: valor => Math.ceil(valor * AG.sinalPercentual / 100),
