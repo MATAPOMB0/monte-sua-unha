@@ -1844,7 +1844,7 @@
   }
 
   function gerarImagem() {
-    const W = 1080, Hh = 1350, bg = "#fbf6f3";
+    const W = 1080, Hh = 1350, bg = "#F5F0EA";
     const temFoto = !!st.foto;
     const maxC = temFoto ? 40 : 58;
     const linhas = [];
@@ -1854,22 +1854,22 @@
     const e = estimativa(st);
     linhas.push(["r", `Estimativa: ${dinheiro(e.preco)} · ${horas(e.tempo)}`]);
     if (st.cliente.nome) linhas.push(["n", `Cliente: ${st.cliente.nome}`]);
-    const mao = maoSVG(st, { pid: "ex", bg: "#f6e4e4", embed: true }).replace("<svg ", `<svg x="80" y="190" width="920" height="745" preserveAspectRatio="xMidYMin slice" `);
+    const mao = maoSVG(st, { pid: "ex", bg: "#EAE0D5", embed: true }).replace("<svg ", `<svg x="80" y="190" width="920" height="745" preserveAspectRatio="xMidYMin slice" `);
     let txt = "", y = 1010;
     linhas.slice(0, 9).forEach(([tipo, l]) => {
-      const fw = tipo === "b" ? 700 : 400, col = tipo === "r" ? "#a85c66" : "#3a2a2f";
+      const fw = tipo === "b" ? 700 : 400, col = tipo === "r" ? "#8D4552" : "#181211";
       txt += `<text x="90" y="${y}" font-family="Georgia, serif" font-size="${tipo === "b" ? 34 : 28}" font-weight="${fw}" fill="${col}">${esc(l)}</text>`;
       y += tipo === "b" ? 46 : 40;
     });
-    const fotoSVG = temFoto ? `<text x="990" y="1000" text-anchor="end" font-family="Arial" font-size="22" fill="#7a6a6f">Referência</text>
+    const fotoSVG = temFoto ? `<text x="990" y="1000" text-anchor="end" font-family="Arial" font-size="22" fill="#6D5F5A">Referência</text>
       <clipPath id="fr"><rect x="740" y="1015" width="250" height="250" rx="20"/></clipPath>
       <image href="${st.foto}" x="740" y="1015" width="250" height="250" preserveAspectRatio="xMidYMid slice" clip-path="url(#fr)"/>` : "";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">
       <defs>${sharedDefs()}</defs>
       <rect width="${W}" height="${Hh}" fill="${bg}"/>
-      <text x="540" y="95" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#a85c66">${esc(CFG.nome)}</text>
-      <text x="540" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#7a6a6f">Meu design de unhas</text>
-      <rect x="80" y="190" width="920" height="745" rx="36" fill="#f6e4e4"/>
+      <text x="540" y="95" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#181211">${esc(CFG.nome)}</text>
+      <text x="540" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#6D5F5A">Meu design de unhas</text>
+      <rect x="80" y="190" width="920" height="745" rx="36" fill="#EAE0D5"/>
       <clipPath id="cl"><rect x="80" y="190" width="920" height="745" rx="36"/></clipPath>
       <g clip-path="url(#cl)">${mao}</g>
       ${txt}${fotoSVG}

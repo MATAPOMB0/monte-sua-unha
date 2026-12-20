@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#c97b84">
+  <meta name="theme-color" content="#140F0E">
   <meta name="robots" content="noindex">
   <link rel="icon" href="icones/icone-192.png">
   <title>Painel do salão · Agenda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
     main { max-width: 720px; }
     .entrar { max-width: 360px; margin: 30px auto; }
     .barra-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
-    .dia-grupo { margin: 18px 0 8px; font-family: "Playfair Display", Georgia, serif; font-size: 18px; }
-    .reserva { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 6px; }
+    .dia-grupo { margin: 22px 0 10px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+    .reserva { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 16px; margin-bottom: 10px; display: grid; gap: 6px; box-shadow: var(--shadow); }
     .reserva .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .reserva .hora-g { font-size: 20px; font-weight: 700; }
     .reserva .serv { font-size: 13px; color: var(--ink-2); }
@@ -36,8 +36,8 @@
     .devolver-item .btn { padding: 10px 14px; flex: none; }
     .reserva.apagada { opacity: .55; }
     .vazio { text-align: center; color: var(--ink-2); padding: 30px 10px; }
-    .novo { background: #fff; border: 1.5px solid var(--rose); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
-    .novo h3 { margin: 0 0 10px; font-family: "Playfair Display", Georgia, serif; font-size: 18px; }
+    .novo { background: var(--card); border: 1px solid var(--gold); border-radius: 20px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .novo h3 { margin: 0 0 12px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; font-weight: 600; }
     .novo .tres { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
     .novo select { width: 100%; padding: 11px 10px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; background: #fff; }
     .novo .linha-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -46,11 +46,12 @@
     .reserva.bloqueio { background: repeating-linear-gradient(135deg, #faf7f5, #faf7f5 10px, #f3eeea 10px, #f3eeea 20px); }
     .modo-teste { background: #fff3d6; color: #8a5a00; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
     .topo { display: flex; justify-content: space-between; align-items: center; }
-    .ver-app { font-size: 13px; font-weight: 600; color: var(--rose-d); text-decoration: none; border: 1px solid var(--line); background: #fff; padding: 8px 12px; border-radius: 999px; }
-    .abas { position: sticky; top: 61px; z-index: 15; display: flex; gap: 4px; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; max-width: 720px; margin: 0 auto; }
+    .ver-app { font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 999px; transition: all .2s; }
+    .ver-app:hover { border-color: var(--rose); color: var(--rose-d); }
+    .abas { position: sticky; top: 61px; z-index: 15; display: flex; gap: 6px; background: rgba(245, 240, 234, .92); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); padding: 10px 16px; max-width: 720px; margin: 0 auto; }
     .abas[hidden] { display: none; }
-    .abas button { flex: 1; border: 0; background: none; padding: 10px 8px; border-radius: 10px; font-weight: 600; color: var(--ink-2); }
-    .abas button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(90, 40, 40, .1); }
+    .abas button { flex: 1; border: 0; background: none; padding: 10px 10px; border-radius: 999px; font-weight: 600; font-size: 13.5px; color: var(--ink-2); transition: all .2s; }
+    .abas button.on { background: var(--obsidian); color: #FFF9F5; box-shadow: 0 6px 18px rgba(20, 15, 14, .18); }
     .abas button[data-aba="sair"] { flex: 0 0 auto; padding: 10px 14px; font-weight: 500; }
     .aj { padding-bottom: 90px; }
     .aj-sec { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }

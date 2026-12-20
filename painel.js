@@ -191,7 +191,7 @@
     const ACABS = [["brilho", "Brilho"], ["matte", "Matte (fosco)"], ["cromado", "Cromado / espelhado"], ["perolado", "Perolado"], ["glitter", "Glitter"], ["olho_de_gato", "Olho de gato"], ["holografico", "Holográfico / aurora"]];
     const DECS = [["francesinha", "Francesinha"], ["baby_boomer", "Baby boomer"], ["ombre", "Degradê (ombré)"], ["meia_lua", "Meia-lua"], ["marmore", "Marmorizada"], ["linhas", "Linhas finas"], ["poa", "Poá (bolinhas)"], ["coracoes", "Coração"], ["floral", "Florzinha"], ["encapsulada", "Encapsulada (foil)"]];
     const SEMANA = [["dom", "Domingo"], ["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"]];
-    const CORES = ["#c97b84", "#b5838d", "#d4587a", "#8e5ba8", "#2f8f9d", "#c9a24a", "#3a2a2f"];
+    const CORES = ["#BD6E7B", "#8D4552", "#B68B55", "#140F0E", "#c97b84", "#8e5ba8", "#2C6E4D"];
     const copia = o => JSON.parse(JSON.stringify(o == null ? null : o));
     const pz = (o, k, d) => (o && o[k] !== undefined ? o[k] : d);
 
@@ -199,7 +199,7 @@
       const ag = CFG.agenda || {};
       const pt = (o, def) => Object.assign({ preco: 0, tempo: 0 }, def || {}, o || {});
       ed = {
-        nome: CFG.nome || "", slogan: CFG.slogan || "", cidade: CFG.cidade || "", whatsapp: CFG.whatsapp || "", cor: CFG.cor || "#c97b84",
+        nome: CFG.nome || "", slogan: CFG.slogan || "", cidade: CFG.cidade || "", whatsapp: CFG.whatsapp || "", cor: CFG.cor || "#BD6E7B",
         tecnicas: copia(CFG.tecnicas || {}),
         servicos: {
           aplicacao: Object.assign({ fator: 1, add: 0, tFator: 1, tAdd: 0 }, copia(pz(CFG.servicos, "aplicacao"))),
