@@ -12,8 +12,57 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
-    main { max-width: 720px; }
-    .entrar { max-width: 360px; margin: 30px auto; }
+    main { max-width: 820px; }
+    .entrar { max-width: 380px; margin: 36px auto; }
+    /* ---- ABA AO VIVO (TEMPO REAL) ---- */
+    .live-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .live-ind { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #2C6E4D; box-shadow: 0 0 0 0 rgba(44, 110, 77, .6); animation: pulsa 1.8s infinite; flex: none; }
+    .live-dot.off { background: #a89d98; animation: none; }
+    .live-meta { font-size: 11.5px; color: var(--ink-2); font-weight: 500; }
+    .live-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .live-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .lkpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; box-shadow: var(--shadow); }
+    .lkpi span { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+    .lkpi b { display: block; font-family: "Cormorant Garamond", Georgia, serif; font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.1; margin-top: 3px; }
+    .lkpi small { display: block; font-size: 11.5px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lkpi.ok { background: #EBF6F0; border-color: #B8DEC7; }
+    .lkpi.ok b { color: #2C6E4D; }
+    .lkpi.warn { background: #FFF6E5; border-color: #F0CA86; }
+    .lkpi.warn b { color: #9A5E00; }
+    .lkpi.now { background: #FBF0F2; border-color: #EBD4DA; }
+    .lkpi.now b { color: var(--rose-d); }
+    .live-dias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin-bottom: 10px; }
+    .live-dias::-webkit-scrollbar { display: none; }
+    .ldia { flex: none; min-width: 66px; padding: 9px 10px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; display: grid; justify-items: center; gap: 2px; transition: all .15s; position: relative; }
+    .ldia small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-2); }
+    .ldia b { font-size: 19px; line-height: 1.1; }
+    .ldia .cnt { font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--rose-l); color: var(--rose-d); margin-top: 2px; }
+    .ldia .cnt.z { background: transparent; color: #b5aaa5; font-weight: 600; }
+    .ldia.on { background: var(--rose-d); border-color: var(--rose-d); color: #fff; box-shadow: 0 8px 18px rgba(141, 69, 82, .25); }
+    .ldia.on small { color: rgba(255,255,255,.82); }
+    .ldia.on .cnt { background: rgba(255,255,255,.22); color: #fff; }
+    .ldia.fechado { opacity: .55; }
+    .grade-wrap { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
+    .grade-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .grade-head h3 { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 600; }
+    .timeline { display: grid; gap: 8px; }
+    .slot-row { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: stretch; }
+    .slot-hora { font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding-top: 10px; font-variant-numeric: tabular-nums; }
+    .slot-livre { border: 1.5px dashed var(--line); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: #FCF9F6; color: var(--ink-2); font-size: 13px; transition: all .15s; text-align: left; width: 100%; }
+    .slot-livre:hover { border-color: var(--rose); background: var(--rose-l); color: var(--rose-d); }
+    .slot-livre b { font-size: 12px; color: var(--rose-d); }
+    .slot-card { border-radius: 16px; padding: 13px 15px; border-left: 4px solid #2C6E4D; background: #F5FBF7; border-top: 1px solid #D3EBDC; border-right: 1px solid #D3EBDC; border-bottom: 1px solid #D3EBDC; display: grid; gap: 5px; }
+    .slot-card.aguardando_sinal { border-left-color: #D9820B; background: #FFFBF2; border-color: #F3D9A4; border-left-width: 4px; }
+    .slot-card.em_curso { border-left-color: var(--rose-d); background: #FDF3F5; border-color: #E9C6CE; border-left-width: 4px; box-shadow: 0 8px 22px rgba(141, 69, 82, .12); }
+    .slot-card.bloqueio { border-left-color: #9C918C; background: repeating-linear-gradient(135deg, #faf7f5, #faf7f5 10px, #f2ede9 10px, #f2ede9 20px); border-color: var(--line); border-left-width: 4px; }
+    .slot-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .slot-nome { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .slot-sub { font-size: 12.5px; color: var(--ink-2); }
+    .slot-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .slot-acoes .btn { padding: 7px 12px; font-size: 12px; box-shadow: none; }
+    .agora-linha { display: flex; align-items: center; gap: 8px; margin: 2px 0; color: var(--rose-d); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .agora-linha::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--rose-d), rgba(189, 110, 123, .15)); border-radius: 99px; }
     .barra-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
     .dia-grupo { margin: 22px 0 10px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
@@ -109,7 +158,8 @@
     <a class="ver-app" href="./">Ver o app ↗</a>
   </header>
   <nav class="abas" id="abas" hidden>
-    <button data-aba="agenda" class="on">Agenda</button>
+    <button data-aba="aovivo" class="on">● Ao Vivo</button>
+    <button data-aba="agenda">Lista</button>
     <button data-aba="ajustes">Ajustes</button>
     <button data-aba="sair">Sair</button>
   </nav>

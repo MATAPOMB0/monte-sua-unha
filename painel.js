@@ -7,13 +7,28 @@
     const diaTxt = iso => `${DIAS[new Date(iso + "T12:00:00").getDay()]}, ${A.dataBR(iso)}`;
     document.getElementById("nome").textContent = CFG.nome;
     let pin = sessionStorage.getItem("pin-salao") || "", lista = [], verTodas = false, toastT, form = null, ultDia = "";
+    let diaLive = "", autoOn = true, autoTimer = null, ultSync = null, idsConhecidos = new Set();
+    const isoHojeFn = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`; };
+    const min2h = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const h2min = s => { const [h, m] = String(s || "00:00").split(":").map(Number); return h * 60 + (m || 0); };
+    const moedaBR = v => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+    function tocarAviso() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+        const c = new Ctx(), o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.exponentialRampToValueAtTime(1174, c.currentTime + 0.16);
+        g.gain.setValueAtTime(0.08, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.42);
+        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.44);
+      } catch (e) {}
+    }
     const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); };
     const situacao = r => r.status === "aguardando_sinal" && Number(r.expira) <= Date.now() ? "expirado" : r.status;
-    const SELO = { aguardando_sinal: "⏳ Aguardando sinal", confirmado: "✅ Confirmado", cancelado: "Cancelado", cancelado_cliente: "❌ Cliente desmarcou", expirado: "Expirou (não pagou)" };
+    const SELO = { aguardando_sinal: "Aguardando sinal", confirmado: "Confirmado", cancelado: "Cancelado", cancelado_cliente: "Cliente desmarcou", expirado: "Expirado" };
     const cancelada = s => String(s).indexOf("cancelado") === 0;
-    const DEVOL = { pendente: "💸 Devolver o sinal", feita: "✔️ Sinal devolvido", nao: "Sinal fica com o salão (desmarcou em cima da hora)" };
+    const DEVOL = { pendente: "Sinal pendente de devolução", feita: "Sinal devolvido", nao: "Sinal retido pelo salão (cancelamento tardio)" };
 
     function telaEntrar(erro) {
+      pararAuto();
       if (typeof mostrarAbas === "function") mostrarAbas(false);
       app.innerHTML = `<div class="painel entrar">
         <h2>Entrar</h2><p class="sub">Digite a senha do salão.${A.modoTeste() ? " (modo teste: 1234)" : ""}</p>
@@ -24,55 +39,187 @@
       $("#entrar").onclick = go; $("#pin").onkeydown = e => { if (e.key === "Enter") go(); }; $("#pin").focus();
     }
 
-    async function carregar() {
-      app.innerHTML = `<p class="vazio">Carregando…</p>`;
-      try { lista = await A.lista(pin); sessionStorage.setItem("pin-salao", pin); mostrarAbas(true); if (aba === "ajustes") telaAjustes(); else desenhar(); }
-      catch (e) { sessionStorage.removeItem("pin-salao"); telaEntrar(e.message === "Senha errada" ? "Senha errada." : "Não consegui conectar. Confira a internet."); }
+    function iniciarAuto() {
+      pararAuto();
+      if (!autoOn || !pin) return;
+      autoTimer = setInterval(() => {
+        if (document.hidden || aba === "ajustes" || form) return;
+        carregar(true);
+      }, 25000);
+    }
+    function pararAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+
+    async function carregar(silencioso) {
+      if (!silencioso) app.innerHTML = `<p class="vazio">Carregando…</p>`;
+      try {
+        const nova = await A.lista(pin);
+        if (silencioso && idsConhecidos.size) {
+          const recem = nova.filter(r => !idsConhecidos.has(r.id) && ["aguardando_sinal", "confirmado"].includes(situacao(r)) && r.tipo !== "bloqueio");
+          if (recem.length) { tocarAviso(); toast(`Novo agendamento: ${recem[0].nome} (${A.dataBR(recem[0].data)} às ${recem[0].hora})`); }
+        }
+        lista = nova;
+        idsConhecidos = new Set(lista.map(r => r.id));
+        ultSync = new Date();
+        sessionStorage.setItem("pin-salao", pin);
+        mostrarAbas(true);
+        iniciarAuto();
+        if (aba === "ajustes") telaAjustes();
+        else if (aba === "aovivo") desenharAoVivo();
+        else desenhar();
+      }
+      catch (e) {
+        if (silencioso) return;
+        sessionStorage.removeItem("pin-salao");
+        telaEntrar(e.message === "Senha errada" ? "Senha errada." : "Não consegui conectar. Confira a internet.");
+      }
     }
 
-    function desenhar() {
-      const hoje = new Date(); const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
-      const vis = lista.filter(r => r.data >= isoHoje && (verTodas || ["aguardando_sinal", "confirmado"].includes(situacao(r))))
-        .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
-      const pend = lista.filter(r => situacao(r) === "aguardando_sinal").length;
-      let html = `${A.modoTeste() ? `<div class="modo-teste">Modo teste: as reservas ficam só neste aparelho. Para valer de verdade, ligue a planilha (veja COMO-LIGAR).</div>` : ""}
-        <div class="barra-topo"><h2 style="margin:0">Agenda ${pend ? `<small class="leve">· ${pend} esperando sinal</small>` : ""}</h2>
-        <div class="filtros"><button class="chip ${verTodas ? "on" : ""}" id="todas">Mostrar canceladas</button><button class="chip" id="atualizar">↻ Atualizar</button></div></div>
-        ${devolverHTML()}
-        ${form ? formHTML() : `<div class="acoes-topo"><button class="btn" id="novo-cli">＋ Novo horário</button><button class="btn sec" id="novo-blq">⛔ Bloquear horário</button></div>`}`;
-      if (!vis.length) html += `<p class="vazio">Nenhum agendamento por enquanto.</p>`;
-      let dia = "";
-      vis.forEach(r => {
-        if (r.data !== dia) { dia = r.data; html += `<div class="dia-grupo">${diaTxt(dia)}</div>`; }
-        const s = situacao(r), fim = (() => { const [h, m] = r.hora.split(":").map(Number), t = h * 60 + m + Number(r.duracao); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; })();
-        const blq = r.tipo === "bloqueio";
-        if (blq) {
-          html += `<div class="reserva bloqueio ${cancelada(s) ? "apagada" : ""}">
-            <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo cancelado">⛔ Bloqueado</span></div>
-            <div><b>${esc(r.nome)}</b></div>
-            ${!cancelada(s) ? `<div class="botoes"><button class="btn ghost" data-cancelar="${esc(r.id)}">Liberar esse horário</button></div>` : ""}</div>`;
-          return;
-        }
-        html += `<div class="reserva ${cancelada(s) || s === "expirado" ? "apagada" : ""}">
-          <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo ${s}">${SELO[s]}</span></div>
-          <div><b>${esc(r.nome)}</b>${r.whatsapp ? ` · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a>` : ""} · código ${esc(r.id)}</div>
-          <div class="serv">${esc(r.servico)}</div>
-          <div class="serv">${Number(r.valor) ? `Valor aprox. ${CFG.moeda} ${esc(r.valor)} · ` : ""}${Number(r.sinal) ? `sinal ${CFG.moeda} ${esc(r.sinal)}` : "lançado pelo salão"}${s === "aguardando_sinal" ? ` · guardado até ${new Date(Number(r.expira)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
-          ${r.obs ? `<div class="obs">📝 ${esc(r.obs)}</div>` : ""}
-          ${s === "cancelado_cliente" && Number(r.sinal) && DEVOL[r.devolucao] ? `<div class="serv"><b>${DEVOL[r.devolucao]}</b></div>` : ""}
-          <div class="botoes">
-            ${s === "aguardando_sinal" || s === "expirado" ? `<button class="btn zap" data-confirmar="${esc(r.id)}">✅ Recebi o sinal · confirmar</button>` : ""}
-            ${s === "confirmado" && r.whatsapp ? `<button class="btn sec" data-avisar="${esc(r.id)}">Mandar confirmação${Number(r.sinal) ? " de novo" : ""}</button>` : ""}
-            ${!cancelada(s) ? `<button class="btn ghost" data-cancelar="${esc(r.id)}">Cancelar</button>` : ""}
-          </div></div>`;
+    // ============================================================
+    //  ABA AO VIVO — grade visual em tempo real + faturamento
+    // ============================================================
+    const SEM_CH = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
+    const SEM_CURTO = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    let prefillHora = "";
+
+    function desenharAoVivo() {
+      const hoje = isoHojeFn();
+      if (!diaLive || diaLive < hoje) diaLive = hoje;
+      const agora = new Date(), minAgora = agora.getHours() * 60 + agora.getMinutes();
+      const ativas = lista.filter(r => ["aguardando_sinal", "confirmado"].includes(situacao(r)));
+      const cliAtivas = ativas.filter(r => r.tipo !== "bloqueio");
+      const deHoje = cliAtivas.filter(r => r.data === hoje).sort((a, b) => a.hora.localeCompare(b.hora));
+      const pendentes = cliAtivas.filter(r => situacao(r) === "aguardando_sinal");
+      const mesAtual = hoje.slice(0, 7);
+      const confMes = cliAtivas.filter(r => r.data.startsWith(mesAtual) && situacao(r) === "confirmado");
+      const fatHoje = deHoje.reduce((s, r) => s + Number(r.valor || 0), 0);
+      const fatMes = confMes.reduce((s, r) => s + Number(r.valor || 0), 0);
+      const sinaisMes = confMes.reduce((s, r) => s + Number(r.sinal || 0), 0);
+
+      // Próximo ou em atendimento agora
+      let emCurso = null, proximo = null;
+      deHoje.forEach(r => {
+        const ini = h2min(r.hora), fim = ini + Number(r.duracao || 60);
+        if (minAgora >= ini && minAgora < fim) emCurso = r;
+        else if (!proximo && ini > minAgora) proximo = r;
       });
-      app.innerHTML = html;
-      $("#todas").onclick = () => { verTodas = !verTodas; desenhar(); };
-      const nc = $("#novo-cli"), nb = $("#novo-blq");
-      if (nc) nc.onclick = () => { form = "cliente"; desenhar(); $("#n-nome").focus(); };
-      if (nb) nb.onclick = () => { form = "bloqueio"; desenhar(); };
+      if (!emCurso && !proximo) {
+        proximo = cliAtivas.filter(r => r.data > hoje).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0] || null;
+      }
+
+      const proxTitulo = emCurso ? `${esc(emCurso.hora)} · Em mesa` : proximo ? (proximo.data === hoje ? `Hoje ${esc(proximo.hora)}` : `${A.dataBR(proximo.data).slice(0, 5)} ${esc(proximo.hora)}`) : "Agenda livre";
+      const proxSub = emCurso ? `${esc(emCurso.nome)} agora` : proximo ? `${esc(proximo.nome)} · ${esc(proximo.servico || "Agendado")}` : "Sem próximos horários";
+      const syncTxt = ultSync ? ultSync.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+
+      // 14 dias na faixa horizontal
+      const diasStrip = [];
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const faixas = (CFG.agenda.horarios || {})[SEM_CH[d.getDay()]] || [];
+        const folga = (CFG.agenda.folgas || []).includes(iso);
+        const qtd = cliAtivas.filter(r => r.data === iso).length;
+        diasStrip.push({ iso, sem: i === 0 ? "Hoje" : i === 1 ? "Amanhã" : SEM_CURTO[d.getDay()], num: d.getDate(), qtd, fechado: !faixas.length || folga });
+      }
+
+      // Itens do dia selecionado + grade visual
+      const doDia = ativas.filter(r => r.data === diaLive).sort((a, b) => a.hora.localeCompare(b.hora));
+      const dSel = new Date(diaLive + "T12:00:00");
+      const faixasDia = (CFG.agenda.horarios || {})[SEM_CH[dSel.getDay()]] || [];
+      const folgaDia = (CFG.agenda.folgas || []).includes(diaLive);
+      const fatDia = doDia.filter(r => r.tipo !== "bloqueio").reduce((s, r) => s + Number(r.valor || 0), 0);
+
+      // Monta timeline mesclando horários livres do expediente e agendamentos
+      const blocos = [];
+      const ocupados = doDia.map(r => ({ ini: h2min(r.hora), fim: h2min(r.hora) + Number(r.duracao || 60), r }));
+      ocupados.forEach(o => blocos.push({ tipo: "item", ini: o.ini, fim: o.fim, r: o.r }));
+      if (!folgaDia) {
+        const passo = Math.max(30, Number(CFG.agenda.intervalo) || 60);
+        faixasDia.forEach(fx => {
+          const [a, b] = fx.split("-").map(h2min);
+          for (let t = a; t + 60 <= b; t += Math.max(60, passo)) {
+            if (!ocupados.some(o => t < o.fim && t + 60 > o.ini)) {
+              blocos.push({ tipo: "livre", ini: t, fim: Math.min(t + 60, b) });
+            }
+          }
+        });
+      }
+      blocos.sort((a, b) => a.ini - b.ini);
+
+      let linhaAgoraMostrada = false;
+      let timelineHTML = "";
+      if (!blocos.length) {
+        timelineHTML = `<p class="vazio">${folgaDia ? "Dia marcado como folga / fechado." : "Nenhum horário de atendimento configurado para esse dia da semana."}</p>`;
+      } else {
+        blocos.forEach(b => {
+          if (diaLive === hoje && !linhaAgoraMostrada && b.ini >= minAgora) {
+            linhaAgoraMostrada = true;
+            timelineHTML += `<div class="agora-linha">Agora · ${min2h(minAgora)}</div>`;
+          }
+          if (b.tipo === "livre") {
+            const hStr = min2h(b.ini);
+            timelineHTML += `<div class="slot-row"><div class="slot-hora">${hStr}</div>
+              <button type="button" class="slot-livre" data-encaixar="${hStr}"><span>Horário livre · ${hStr}–${min2h(b.fim)}</span><b>＋ Encaixar</b></button></div>`;
+            return;
+          }
+          const r = b.r, s = situacao(r), fim = min2h(b.fim), blq = r.tipo === "bloqueio";
+          const emAtend = !blq && diaLive === hoje && minAgora >= b.ini && minAgora < b.fim;
+          const cls = blq ? "bloqueio" : emAtend ? "em_curso" : s;
+          timelineHTML += `<div class="slot-row"><div class="slot-hora">${esc(r.hora)}</div>
+            <div class="slot-card ${cls}">
+              <div class="slot-top">
+                <span class="slot-nome">${esc(r.nome)}</span>
+                <span class="selo ${blq ? "cancelado" : emAtend ? "confirmado" : s}">${blq ? "Bloqueado" : emAtend ? "Em atendimento" : SELO[s]}</span>
+              </div>
+              <div class="slot-sub">${esc(r.hora)}–${fim}${!blq && r.servico ? ` · ${esc(r.servico)}` : ""}${!blq && Number(r.valor) ? ` · <b>${CFG.moeda} ${esc(r.valor)}</b>` : ""}${!blq && Number(r.sinal) ? ` (sinal ${CFG.moeda} ${esc(r.sinal)})` : ""}</div>
+              ${r.obs ? `<div class="obs">Obs.: ${esc(r.obs)}</div>` : ""}
+              <div class="slot-acoes">
+                ${!blq && s === "aguardando_sinal" ? `<button class="btn zap" data-confirmar="${esc(r.id)}">Confirmar Pix</button>` : ""}
+                ${!blq && r.whatsapp ? `<a class="btn sec" href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp ↗</a>` : ""}
+                <button class="btn ghost" data-cancelar="${esc(r.id)}">${blq ? "Liberar" : "Cancelar"}</button>
+              </div>
+            </div></div>`;
+        });
+        if (diaLive === hoje && !linhaAgoraMostrada) {
+          timelineHTML += `<div class="agora-linha">Agora · ${min2h(minAgora)}</div>`;
+        }
+      }
+
+      app.innerHTML = `${A.modoTeste() ? `<div class="modo-teste">Modo teste: reservas salvas neste aparelho.</div>` : ""}
+        <div class="live-bar">
+          <div class="live-ind"><i class="live-dot ${autoOn ? "" : "off"}"></i><span>${autoOn ? "AO VIVO · Tempo Real" : "Atualização pausada"}</span><span class="live-meta">· sincronizado ${syncTxt}</span></div>
+          <div class="filtros">
+            <button class="chip ${autoOn ? "on" : ""}" id="toggle-auto">${autoOn ? "Auto 25s: ON" : "Auto: OFF"}</button>
+            <button class="chip" id="live-refresh">↻ Agora</button>
+          </div>
+        </div>
+        ${devolverHTML()}
+        <div class="live-kpis">
+          <div class="lkpi now"><span>Próxima cliente</span><b>${proxTitulo}</b><small>${proxSub}</small></div>
+          <div class="lkpi"><span>Hoje na agenda</span><b>${deHoje.length} ${deHoje.length === 1 ? "cliente" : "clientes"}</b><small>${fatHoje ? `Previsto ${moedaBR(fatHoje)}` : "Sem valores hoje"}</small></div>
+          <div class="lkpi ${pendentes.length ? "warn" : ""}"><span>Esperando Pix</span><b>${pendentes.length}</b><small>${pendentes.length ? "Confirme para travar" : "Tudo em dia"}</small></div>
+          <div class="lkpi ok"><span>Confirmado no mês</span><b>${moedaBR(fatMes)}</b><small>${confMes.length} atend. · ${moedaBR(sinaisMes)} sinal</small></div>
+        </div>
+        <div class="live-dias">${diasStrip.map(d => `<button type="button" class="ldia ${d.iso === diaLive ? "on" : ""} ${d.fechado ? "fechado" : ""}" data-ldia="${d.iso}"><small>${d.sem}</small><b>${d.num}</b><span class="cnt ${d.qtd ? "" : "z"}">${d.qtd ? d.qtd + " agend." : (d.fechado ? "fechado" : "livre")}</span></button>`).join("")}</div>
+        ${form ? formHTML() : ""}
+        <div class="grade-wrap">
+          <div class="grade-head">
+            <div><h3>${diaTxt(diaLive)}</h3><small class="leve">${doDia.filter(r => r.tipo !== "bloqueio").length} agendamento(s)${fatDia ? ` · ${moedaBR(fatDia)} previstos` : ""}</small></div>
+            <div class="filtros"><button class="chip on" id="live-novo">+ Novo</button><button class="chip" id="live-blq">Bloquear</button></div>
+          </div>
+          <div class="timeline">${timelineHTML}</div>
+        </div>`;
+
+      $("#toggle-auto").onclick = () => { autoOn = !autoOn; if (autoOn) iniciarAuto(); else pararAuto(); desenharAoVivo(); };
+      $("#live-refresh").onclick = () => carregar(false);
+      $("#live-novo").onclick = () => { ultDia = diaLive; prefillHora = ""; form = "cliente"; desenharAoVivo(); $("#n-nome").focus(); };
+      $("#live-blq").onclick = () => { ultDia = diaLive; prefillHora = ""; form = "bloqueio"; desenharAoVivo(); };
       if (form) ligarForm();
-      $("#atualizar").onclick = carregar;
+      $$("[data-ldia]").forEach(b => b.onclick = () => { diaLive = b.dataset.ldia; form = null; desenharAoVivo(); });
+      $$("[data-encaixar]").forEach(b => b.onclick = () => { ultDia = diaLive; prefillHora = b.dataset.encaixar; form = "cliente"; desenharAoVivo(); const h = $("#n-hora"); if (h) h.value = prefillHora; $("#n-nome").focus(); });
+      ligarAcoesComuns();
+    }
+
+    function ligarAcoesComuns() {
       $$("[data-confirmar]").forEach(b => b.onclick = async () => {
         b.disabled = true; b.textContent = "Confirmando…";
         try { const { reserva } = await A.confirmar(b.dataset.confirmar, pin); trocar(reserva); avisar(reserva); toast("Confirmado! Agora é só enviar a mensagem para a cliente."); }
@@ -82,7 +229,7 @@
         const r = lista.find(x => x.id === b.dataset.devolvido);
         if (!confirm(`Você já devolveu o sinal de ${CFG.moeda} ${r.sinal} para ${r.nome} no app do banco?`)) return;
         b.disabled = true; b.textContent = "Salvando…";
-        try { await A.devolvido(r.id, pin); r.devolucao = "feita"; desenhar(); toast("Anotado: sinal devolvido."); }
+        try { await A.devolvido(r.id, pin); r.devolucao = "feita"; redesenharAtual(); toast("Anotado: sinal devolvido."); }
         catch (e) { toast(e.message); b.disabled = false; b.textContent = "Já devolvi"; }
       });
       $$("[data-avisar]").forEach(b => b.onclick = () => avisar(lista.find(r => r.id === b.dataset.avisar)));
@@ -93,11 +240,58 @@
         catch (e) { toast(e.message); }
       });
     }
+    function redesenharAtual() { if (aba === "aovivo") desenharAoVivo(); else desenhar(); }
+
+    function desenhar() {
+      const hoje = new Date(); const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+      const vis = lista.filter(r => r.data >= isoHoje && (verTodas || ["aguardando_sinal", "confirmado"].includes(situacao(r))))
+        .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+      const pend = lista.filter(r => situacao(r) === "aguardando_sinal").length;
+      let html = `${A.modoTeste() ? `<div class="modo-teste">Modo teste: as reservas ficam só neste aparelho. Para valer de verdade, ligue a planilha (veja COMO-LIGAR).</div>` : ""}
+        <div class="barra-topo"><h2 style="margin:0">Agenda ${pend ? `<small class="leve">· ${pend} esperando sinal</small>` : ""}</h2>
+        <div class="filtros"><button class="chip ${verTodas ? "on" : ""}" id="todas">Mostrar canceladas</button><button class="chip" id="atualizar">↻ Atualizar</button></div></div>
+        ${devolverHTML()}
+        ${form ? formHTML() : `<div class="acoes-topo"><button class="btn" id="novo-cli">+ Novo horário</button><button class="btn sec" id="novo-blq">Bloquear horário</button></div>`}`;
+      if (!vis.length) html += `<p class="vazio">Nenhum agendamento por enquanto.</p>`;
+      let dia = "";
+      vis.forEach(r => {
+        if (r.data !== dia) { dia = r.data; html += `<div class="dia-grupo">${diaTxt(dia)}</div>`; }
+        const s = situacao(r), fim = (() => { const [h, m] = r.hora.split(":").map(Number), t = h * 60 + m + Number(r.duracao); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; })();
+        const blq = r.tipo === "bloqueio";
+        if (blq) {
+          html += `<div class="reserva bloqueio ${cancelada(s) ? "apagada" : ""}">
+            <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo cancelado">Bloqueado</span></div>
+            <div><b>${esc(r.nome)}</b></div>
+            ${!cancelada(s) ? `<div class="botoes"><button class="btn ghost" data-cancelar="${esc(r.id)}">Liberar esse horário</button></div>` : ""}</div>`;
+          return;
+        }
+        html += `<div class="reserva ${cancelada(s) || s === "expirado" ? "apagada" : ""}">
+          <div class="top"><span class="hora-g">${esc(r.hora)}–${fim}</span><span class="selo ${s}">${SELO[s]}</span></div>
+          <div><b>${esc(r.nome)}</b>${r.whatsapp ? ` · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a>` : ""} · código ${esc(r.id)}</div>
+          <div class="serv">${esc(r.servico)}</div>
+          <div class="serv">${Number(r.valor) ? `Valor aprox. ${CFG.moeda} ${esc(r.valor)} · ` : ""}${Number(r.sinal) ? `sinal ${CFG.moeda} ${esc(r.sinal)}` : "lançado pelo salão"}${s === "aguardando_sinal" ? ` · guardado até ${new Date(Number(r.expira)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
+          ${r.obs ? `<div class="obs">Obs.: ${esc(r.obs)}</div>` : ""}
+          ${s === "cancelado_cliente" && Number(r.sinal) && DEVOL[r.devolucao] ? `<div class="serv"><b>${DEVOL[r.devolucao]}</b></div>` : ""}
+          <div class="botoes">
+            ${s === "aguardando_sinal" || s === "expirado" ? `<button class="btn zap" data-confirmar="${esc(r.id)}">Confirmar sinal Pix</button>` : ""}
+            ${s === "confirmado" && r.whatsapp ? `<button class="btn sec" data-avisar="${esc(r.id)}">Mandar confirmação${Number(r.sinal) ? " de novo" : ""}</button>` : ""}
+            ${!cancelada(s) ? `<button class="btn ghost" data-cancelar="${esc(r.id)}">Cancelar</button>` : ""}
+          </div></div>`;
+      });
+      app.innerHTML = html;
+      $("#todas").onclick = () => { verTodas = !verTodas; desenhar(); };
+      const nc = $("#novo-cli"), nb = $("#novo-blq");
+      if (nc) nc.onclick = () => { form = "cliente"; desenhar(); $("#n-nome").focus(); };
+      if (nb) nb.onclick = () => { form = "bloqueio"; desenhar(); };
+      if (form) ligarForm();
+      $("#atualizar").onclick = () => carregar(false);
+      ligarAcoesComuns();
+    }
     // clientes que desmarcaram com antecedência: o salão precisa devolver o sinal
     function devolverHTML() {
       const l = lista.filter(r => r.devolucao === "pendente");
       if (!l.length) return "";
-      return `<div class="devolver"><h3>💸 Sinal para devolver</h3>
+      return `<div class="devolver"><h3>Sinal para devolver</h3>
         <p class="sub">Estas clientes desmarcaram com antecedência. Devolva pelo app do banco: <b>Pix › o Pix que ela pagou › Devolver</b>. O dinheiro volta para a mesma conta. Depois toque em "Já devolvi".</p>
         ${l.map(r => `<div class="devolver-item"><div><b>${esc(r.nome)}</b> · <b>${CFG.moeda} ${esc(r.sinal)}</b><small>${diaTxt(r.data)} às ${esc(r.hora)} · código ${esc(r.id)}${r.whatsapp ? ` · <a href="https://wa.me/${esc(r.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</small></div>
           <button class="btn sec" data-devolvido="${esc(r.id)}">Já devolvi</button></div>`).join("")}</div>`;
@@ -107,14 +301,14 @@
     const durTxt = m => m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "");
     function formHTML() {
       const hoje = new Date(), iso = ultDia || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
-      if (form === "bloqueio") return `<div class="novo"><h3>⛔ Bloquear horário</h3>
+      if (form === "bloqueio") return `<div class="novo"><h3>Bloquear horário</h3>
         <p class="sub" style="margin-top:-6px">Almoço, compromisso, curso… as clientes não vão conseguir marcar nesse intervalo.</p>
         <div class="tres"><label class="campo"><span>Dia</span><input id="n-data" type="date" value="${iso}"></label>
           <label class="campo"><span>Das</span><input id="n-hora" type="time" step="900" value="12:00"></label>
           <label class="campo"><span>Até</span><input id="n-fim" type="time" step="900" value="13:00"></label></div>
         <label class="campo"><span>Motivo (só você vê)</span><input id="n-nome" value="Bloqueado" maxlength="60"></label>
         <div class="linha-btn"><button class="btn" id="n-salvar">Bloquear</button><button class="btn ghost" id="n-fechar">Fechar</button></div></div>`;
-      return `<div class="novo"><h3>＋ Novo horário</h3>
+      return `<div class="novo"><h3>Novo horário</h3>
         <p class="sub" style="margin-top:-6px">Para clientes do Prit, de telefone ou do WhatsApp. Já entra confirmado.</p>
         <label class="campo"><span>Nome da cliente *</span><input id="n-nome" maxlength="80" autocomplete="off"></label>
         <label class="campo"><span>WhatsApp <small class="leve">(opcional)</small></span><input id="n-zap" type="tel" inputmode="tel" placeholder="(69) 99999-9999"></label>
@@ -126,7 +320,7 @@
         <div class="linha-btn"><button class="btn" id="n-salvar">Salvar</button><button class="btn ghost" id="n-fechar">Fechar</button></div></div>`;
     }
     function ligarForm() {
-      $("#n-fechar").onclick = () => { form = null; desenhar(); };
+      $("#n-fechar").onclick = () => { form = null; redesenharAtual(); };
       $("#n-salvar").onclick = () => salvarNovo(false);
     }
     async function salvarNovo(forcar) {
@@ -148,8 +342,8 @@
         const r = await A.adicionar(dados, pin);
         lista.push(Object.assign({}, dados, { id: r.id, status: "confirmado", expira: 0 }));
         ultDia = data;
-        toast(form === "bloqueio" ? "Horário bloqueado ✅" : `Salvo: ${nome} · ${A.dataBR(data)} às ${hora} ✅`);
-        const f = form; form = null; desenhar(); form = f; desenhar(); // limpa o formulário e deixa aberto para o próximo
+        toast(form === "bloqueio" ? "Horário bloqueado" : `Salvo: ${nome} · ${A.dataBR(data)} às ${hora}`);
+        const f = form; form = null; redesenharAtual(); if (aba !== "aovivo") { form = f; desenhar(); }
       } catch (e) {
         b.disabled = false;
         if (/^CHOQUE/.test(e.message) && confirm(e.message.replace("CHOQUE: ", "Atenção: ") + "\n\nMarcar mesmo assim?")) return salvarNovo(true);
@@ -157,7 +351,7 @@
       }
     }
 
-    function trocar(r) { const i = lista.findIndex(x => x.id === r.id); if (i >= 0) lista[i] = Object.assign(lista[i], r); desenhar(); }
+    function trocar(r) { const i = lista.findIndex(x => x.id === r.id); if (i >= 0) lista[i] = Object.assign(lista[i], r); redesenharAtual(); }
     // abre o WhatsApp da cliente com a confirmação pronta (o salão só aperta enviar)
     function avisar(r) {
       const t = `Olá, ${r.nome}! 💅\nSeu horário no *${CFG.nome}* está *CONFIRMADO* ✅\n\n📅 ${diaTxt(r.data)} às ${r.hora}\n💳 Sinal recebido: ${CFG.moeda} ${r.sinal}\n🔖 Código: ${r.id}\n\nQualquer imprevisto, me avise por aqui. Até lá!`;
@@ -167,17 +361,17 @@
     // ============================================================
     //  MENU (abas) e AJUSTES — o salão muda tudo pelo celular
     // ============================================================
-    let aba = "agenda", ed = null, sujo = false;
+    let aba = "aovivo", ed = null, sujo = false;
     const abas = $("#abas");
     const mostrarAbas = v => { abas.hidden = !v; $$("#abas [data-aba]").forEach(b => b.classList.toggle("on", b.dataset.aba === aba)); };
     abas.onclick = e => {
       const b = e.target.closest("[data-aba]"); if (!b) return;
       const nova = b.dataset.aba;
       if (sujo && nova !== "ajustes" && !confirm("Você mudou ajustes e não salvou. Sair sem salvar?")) return;
-      if (nova === "sair") { sujo = false; pin = ""; sessionStorage.removeItem("pin-salao"); aba = "agenda"; mostrarAbas(false); return telaEntrar(); }
+      if (nova === "sair") { pararAuto(); sujo = false; pin = ""; sessionStorage.removeItem("pin-salao"); aba = "aovivo"; mostrarAbas(false); return telaEntrar(); }
       if (nova !== "ajustes") sujo = false;
       aba = nova; mostrarAbas(true); scrollTo(0, 0);
-      if (aba === "ajustes") telaAjustes(); else carregar();
+      if (aba === "ajustes") telaAjustes(); else carregar(false);
     };
     window.addEventListener("beforeunload", e => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
 
