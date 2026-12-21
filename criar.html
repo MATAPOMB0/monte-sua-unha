@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FCF9F6">
+  <link rel="icon" href="icones/icone-192.png">
+  <title>Criar Minha Agenda Online em 30s</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FCF9F6; --card: #FFFFFF; --sand: #F3EAE2; --line: #EAE0D7;
+      --ink: #2A1E1D; --muted: #766764; --rose: #B96C7B; --rose-d: #8E4454;
+      --rose-l: #FBF0F2; --gold: #C29963; --sage: #2C6E4D; --sage-l: #EBF6F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background: radial-gradient(circle at 18% 0%, #FDF2F4 0%, #FCF9F6 54%, #F4ECE4 100%);
+      color: var(--ink); line-height: 1.5; min-height: 100vh; padding: 24px 16px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid #EBD7DB; border-radius: 28px;
+      padding: 34px 28px; box-shadow: 0 24px 60px rgba(95, 58, 62, 0.09);
+    }
+    @media (max-width: 600px) { .card { padding: 24px 18px; border-radius: 22px; } }
+    .kicker {
+      display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--rose-d); background: var(--rose-l);
+      border: 1px solid #EBD4DA; padding: 6px 13px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(32px, 5vw, 44px); font-weight: 600; line-height: 1.05; margin-bottom: 8px; }
+    h1 em { font-style: italic; color: var(--rose-d); }
+    .sub { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+    .mode-note {
+      background: #FAF3E8; border: 1px solid #E5D1B2; color: #6E4F22;
+      border-radius: 14px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 18px;
+    }
+    .sec-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--rose-d); margin: 20px 0 10px; }
+    .fg { margin-bottom: 13px; }
+    .fg label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+    .fg small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .fg input {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px;
+      padding: 12px 14px; font: inherit; font-size: 14.5px; color: var(--ink); font-weight: 600;
+    }
+    .fg input:focus { outline: none; border-color: var(--rose); background: #FFF; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
+    .slug-preview {
+      display: flex; align-items: center; gap: 6px; background: var(--rose-l);
+      border: 1px solid #EBD4DA; border-radius: 12px; padding: 9px 12px; font-size: 12.5px; color: var(--rose-d);
+      font-weight: 700; margin-top: 6px; word-break: break-all;
+    }
+    .serv-grid { display: grid; gap: 8px; }
+    .serv-row {
+      display: flex; align-items: center; gap: 10px; background: var(--bg);
+      border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+    }
+    .serv-row input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--rose-d); flex: none; }
+    .serv-row span { flex: 1; font-size: 13.5px; font-weight: 600; }
+    .serv-row input[type=number] { width: 84px; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); text-align: center; font: inherit; font-weight: 700; background: #FFF; }
+    .btn {
+      width: 100%; border: 0; border-radius: 999px; padding: 16px 22px; margin-top: 22px;
+      background: linear-gradient(135deg, var(--rose), var(--rose-d)); color: #FFF;
+      font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 12px 28px rgba(142, 68, 84, 0.25); transition: 0.2s;
+    }
+    .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.sec { background: #FFF; color: var(--rose-d); border: 1.5px solid var(--rose); box-shadow: none; margin-top: 10px; padding: 12px 18px; font-size: 13.5px; }
+    .err { background: #FDECEC; color: #9E2424; border: 1px solid #F2C3C3; border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-top: 14px; display: none; }
+    .ok-box { text-align: center; }
+    .link-box {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 16px;
+      padding: 14px 16px; margin: 12px 0; text-align: left;
+    }
+    .link-box b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--rose-d); margin-bottom: 4px; }
+    .link-url { font-size: 13px; font-weight: 700; word-break: break-all; color: var(--ink); margin-bottom: 10px; }
+    .link-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      border: 1px solid var(--rose); background: #FFF; color: var(--rose-d); border-radius: 999px;
+      padding: 7px 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .mini-btn.fill { background: var(--rose-d); color: #FFF; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="box">
+      <span class="kicker">Ativação Instantânea · Zero Código</span>
+      <h1>Crie sua <em>Agenda Online</em> em 30 segundos</h1>
+      <p class="sub">Preencha os dados do seu estúdio abaixo. Na hora você recebe seu link pronto para colocar na bio do Instagram e o acesso ao seu Painel Ao Vivo.</p>
+
+      <div id="modeNote" class="mode-note" style="display:none;"></div>
+
+      <form id="frm">
+        <div class="sec-title">1. Dados do seu estúdio</div>
+        <div class="fg">
+          <label>Nome do seu estúdio ou seu nome profissional *</label>
+          <input id="fNome" placeholder="Ex.: Studio Ana Unhas" maxlength="40" required>
+        </div>
+        <div class="fg">
+          <label>Endereço personalizado do seu link *</label>
+          <input id="fSlug" placeholder="studio-ana-unhas" maxlength="40" required>
+          <div class="slug-preview" id="slugPrev">Seu link: .../?salao=studio-ana-unhas</div>
+        </div>
+        <div class="row2">
+          <div class="fg">
+            <label>Cidade / UF *</label>
+            <input id="fCidade" placeholder="Ex.: São Paulo-SP" maxlength="40" required>
+          </div>
+          <div class="fg">
+            <label>WhatsApp com DDD *</label>
+            <input id="fZap" type="tel" placeholder="(11) 99999-9999" required>
+          </div>
+        </div>
+
+        <div class="sec-title">2. Reserva Pix &amp; Acesso ao Painel</div>
+        <div class="row2">
+          <div class="fg">
+            <label>Sua Chave Pix (para reserva antecipada)</label>
+            <input id="fPix" placeholder="Celular, CPF ou e-mail">
+            <small>Pode mudar depois nos Ajustes do painel.</small>
+          </div>
+          <div class="fg">
+            <label>Crie uma senha para o seu Painel *</label>
+            <input id="fPin" type="password" placeholder="Mínimo 4 dígitos" minlength="4" required>
+            <small>Só você entra no seu painel com essa senha.</small>
+          </div>
+        </div>
+
+        <div class="sec-title">3. Serviços que você oferece (pode ajustar tudo depois)</div>
+        <div class="serv-grid">
+          <label class="serv-row">
+            <input type="checkbox" id="sEsmalte" checked>
+            <span>Esmaltação em Gel (30 Dias)</span>
+            <input type="number" id="pEsmalte" value="150" min="10">
+          </label>
+          <label class="serv-row">
+            <input type="checkbox" id="sBanho" checked>
+            <span>Banho de Gel / Blindagem</span>
+            <input type="number" id="pBanho" value="120" min="10">
+          </label>
+          <label class="serv-row">
+            <input type="checkbox" id="sGel" checked>
+            <span>Alongamento em Gel</span>
+            <input type="number" id="pGel" value="160" min="10">
+          </label>
+          <label class="serv-row">
+            <input type="checkbox" id="sFibra">
+            <span>Fibra de Vidro</span>
+            <input type="number" id="pFibra" value="180" min="10">
+          </label>
+        </div>
+
+        <div class="err" id="errBox"></div>
+        <button type="submit" class="btn" id="btnCriar">Criar Minha Agenda Online Agora →</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const MS = window.MULTI_SALAO || {};
+    const temSupa = !!(MS.supabaseUrl && MS.supabaseAnonKey);
+    const baseUrl = location.href.replace(/criar\.html.*$/i, "");
+
+    if (!temSupa) {
+      const n = document.getElementById("modeNote");
+      n.style.display = "block";
+      n.innerHTML = "<strong>Modo Teste Local Multi-Salão ativo:</strong> você já pode criar e testar vários salões aqui agora mesmo! Para funcionar online para todas as alunas, cole a URL e a Anon Key do seu Supabase em <code>config.js</code>.";
+    }
+
+    const slugify = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 38);
+    let slugTocado = false;
+    const fNome = document.getElementById("fNome"), fSlug = document.getElementById("fSlug"), prev = document.getElementById("slugPrev");
+    const atualizaPrev = () => { const s = slugify(fSlug.value) || "seu-estudio"; prev.textContent = `Seu link: ${baseUrl}?salao=${s}`; };
+    fNome.addEventListener("input", () => { if (!slugTocado) { fSlug.value = slugify(fNome.value); atualizaPrev(); } });
+    fSlug.addEventListener("input", () => { slugTocado = true; fSlug.value = slugify(fSlug.value); atualizaPrev(); });
+    atualizaPrev();
+
+    function mostraErro(m) { const e = document.getElementById("errBox"); e.textContent = m; e.style.display = "block"; }
+
+    document.getElementById("frm").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      document.getElementById("errBox").style.display = "none";
+      const nome = fNome.value.trim();
+      const slug = slugify(fSlug.value);
+      const cidade = document.getElementById("fCidade").value.trim();
+      let zap = document.getElementById("fZap").value.replace(/\D/g, "");
+      if (zap.length === 10 || zap.length === 11) zap = "55" + zap;
+      const pin = document.getElementById("fPin").value.trim();
+      let pixChave = document.getElementById("fPix").value.trim();
+      const soDig = pixChave.replace(/\D/g, "");
+      if (pixChave && !pixChave.includes("@") && (soDig.length === 10 || soDig.length === 11) && !pixChave.startsWith("+")) pixChave = "+55" + soDig;
+
+      if (slug.length < 3) return mostraErro("O endereço do link precisa ter pelo menos 3 letras.");
+      if (zap.length < 12) return mostraErro("Digite o WhatsApp completo com DDD.");
+      if (pin.length < 4) return mostraErro("A senha do painel precisa ter pelo menos 4 caracteres.");
+
+      const tecnicas = {};
+      if (document.getElementById("sEsmalte").checked) tecnicas.esmalte_gel = { preco: Number(document.getElementById("pEsmalte").value) || 150, tempo: 75 };
+      if (document.getElementById("sBanho").checked) tecnicas.banho_gel = { preco: Number(document.getElementById("pBanho").value) || 120, tempo: 90 };
+      if (document.getElementById("sGel").checked) tecnicas.gel_molde = { preco: Number(document.getElementById("pGel").value) || 160, tempo: 120 };
+      if (document.getElementById("sFibra").checked) tecnicas.fibra = { preco: Number(document.getElementById("pFibra").value) || 180, tempo: 150 };
+      if (!Object.keys(tecnicas).length) return mostraErro("Selecione pelo menos 1 serviço.");
+
+      const cfg = {
+        nome, slogan: "Monte sua unha antes de chegar", cidade, whatsapp: zap, cor: "#B96C7B",
+        tecnicas,
+        agenda: {
+          sinalPercentual: 33, minutosParaPagar: 30, diasAFrente: 30, intervalo: 30, antecedenciaMinutos: 120,
+          horasCancelamento: 24, toleranciaAtraso: 15, regrasExtras: "",
+          horarios: {
+            dom: [], seg: ["09:00-12:00", "14:00-19:00"], ter: ["09:00-12:00", "14:00-19:00"],
+            qua: ["09:00-12:00", "14:00-19:00"], qui: ["09:00-12:00", "14:00-19:00"],
+            sex: ["09:00-12:00", "14:00-19:00"], sab: ["09:00-16:00"]
+          },
+          folgas: [],
+          pix: { chave: pixChave || ("+" + zap), nome: nome.slice(0, 25), cidade: cidade.split("-")[0].trim().slice(0, 15) }
+        }
+      };
+
+      const btn = document.getElementById("btnCriar");
+      btn.disabled = true; btn.textContent = "Criando sua agenda…";
+
+      try {
+        if (temSupa) {
+          const r = await fetch(MS.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/agenda_rpc", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": MS.supabaseAnonKey,
+              "Authorization": "Bearer " + MS.supabaseAnonKey
+            },
+            body: JSON.stringify({ p_slug: slug, p_payload: { acao: "criarSalao", pin, config: cfg } })
+          });
+          const j = await r.json();
+          if (!j || !j.ok) throw new Error((j && j.erro) || "Não foi possível criar a agenda.");
+        } else {
+          // Local Multi-Salão Sandbox (works immediately before Supabase keys are pasted!)
+          const db = JSON.parse(localStorage.getItem("multi-salao-local") || "{}");
+          if (db[slug]) throw new Error("Esse endereço já existe no modo teste. Escolha outro nome.");
+          db[slug] = { pin, config: cfg, reservas: [] };
+          localStorage.setItem("multi-salao-local", JSON.stringify(db));
+        }
+
+        const linkCli = `${baseUrl}?salao=${slug}`;
+        const linkPainel = `${baseUrl}salao.html?salao=${slug}`;
+        document.getElementById("box").innerHTML = `
+          <div class="ok-box">
+            <span class="kicker" style="background:var(--sage-l); color:var(--sage); border-color:#B8DEC7;">Agenda Criada com Sucesso</span>
+            <h1>O estúdio <em>${nome}</em> está no ar!</h1>
+            <p class="sub">Salve os dois links abaixo. Você pode mudar horários, preços, Pix e folgas a qualquer momento dentro do seu Painel Ao Vivo.</p>
+
+            <div class="link-box">
+              <b>1. Link para suas clientes (coloque na bio do Instagram)</b>
+              <div class="link-url">${linkCli}</div>
+              <div class="link-btns">
+                <button class="mini-btn fill" onclick="navigator.clipboard.writeText('${linkCli}'); this.textContent='Copiado!'">Copiar link</button>
+                <a class="mini-btn" href="${linkCli}" target="_blank">Abrir como cliente ↗</a>
+              </div>
+            </div>
+
+            <div class="link-box">
+              <b>2. Seu Painel Ao Vivo (entre com a senha que você criou)</b>
+              <div class="link-url">${linkPainel}</div>
+              <div class="link-btns">
+                <button class="mini-btn fill" onclick="navigator.clipboard.writeText('${linkPainel}'); this.textContent='Copiado!'">Copiar link</button>
+                <a class="mini-btn" href="${linkPainel}" target="_blank">Abrir Painel Ao Vivo ↗</a>
+              </div>
+            </div>
+
+            <button class="btn sec" onclick="location.reload()">Criar outra agenda</button>
+          </div>`;
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "Criar Minha Agenda Online Agora →";
+        mostraErro(e.message || "Erro ao criar agenda.");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -6,7 +6,11 @@
     const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
     const diaTxt = iso => `${DIAS[new Date(iso + "T12:00:00").getDay()]}, ${A.dataBR(iso)}`;
     document.getElementById("nome").textContent = CFG.nome;
-    let pin = sessionStorage.getItem("pin-salao") || "", lista = [], verTodas = false, toastT, form = null, ultDia = "";
+    const SLUG = CFG._slug || "";
+    const PIN_KEY = "pin-salao:" + (SLUG || "root");
+    const verApp = document.querySelector(".ver-app");
+    if (verApp && SLUG) verApp.href = "./?salao=" + encodeURIComponent(SLUG);
+    let pin = sessionStorage.getItem(PIN_KEY) || "", lista = [], verTodas = false, toastT, form = null, ultDia = "";
     let diaLive = "", autoOn = true, autoTimer = null, ultSync = null, idsConhecidos = new Set();
     const isoHojeFn = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`; };
     const min2h = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -60,7 +64,7 @@
         lista = nova;
         idsConhecidos = new Set(lista.map(r => r.id));
         ultSync = new Date();
-        sessionStorage.setItem("pin-salao", pin);
+        sessionStorage.setItem(PIN_KEY, pin);
         mostrarAbas(true);
         iniciarAuto();
         if (aba === "ajustes") telaAjustes();
@@ -69,7 +73,7 @@
       }
       catch (e) {
         if (silencioso) return;
-        sessionStorage.removeItem("pin-salao");
+        sessionStorage.removeItem(PIN_KEY);
         telaEntrar(e.message === "Senha errada" ? "Senha errada." : "Não consegui conectar. Confira a internet.");
       }
     }
@@ -368,7 +372,7 @@
       const b = e.target.closest("[data-aba]"); if (!b) return;
       const nova = b.dataset.aba;
       if (sujo && nova !== "ajustes" && !confirm("Você mudou ajustes e não salvou. Sair sem salvar?")) return;
-      if (nova === "sair") { pararAuto(); sujo = false; pin = ""; sessionStorage.removeItem("pin-salao"); aba = "aovivo"; mostrarAbas(false); return telaEntrar(); }
+      if (nova === "sair") { pararAuto(); sujo = false; pin = ""; sessionStorage.removeItem(PIN_KEY); aba = "aovivo"; mostrarAbas(false); return telaEntrar(); }
       if (nova !== "ajustes") sujo = false;
       aba = nova; mostrarAbas(true); scrollTo(0, 0);
       if (aba === "ajustes") telaAjustes(); else carregar(false);
@@ -584,7 +588,7 @@
       const cfg = copia(ed);
       try {
         await A.salvarConfig(cfg, pin);
-        try { localStorage.setItem("salao-config:" + (CFG.agenda.url || "teste"), JSON.stringify(cfg)); } catch (x) {}
+        try { localStorage.setItem(SLUG ? ("salao-config:multi:" + SLUG) : ("salao-config:" + (CFG.agenda.url || "teste")), JSON.stringify(cfg)); } catch (x) {}
         // passa a valer neste painel também
         Object.assign(CFG, { nome: cfg.nome, slogan: cfg.slogan, cidade: cfg.cidade, whatsapp: cfg.whatsapp, cor: cfg.cor, tecnicas: cfg.tecnicas, servicos: cfg.servicos, comprimentos: cfg.comprimentos, acabamentos: cfg.acabamentos, decoracoes: cfg.decoracoes, pedrarias: cfg.pedrarias });
         Object.assign(CFG.agenda, cfg.agenda); Object.assign(A.cfg, cfg.agenda);
@@ -599,7 +603,7 @@
       if (n.length < 4) return toast("A senha precisa ter pelo menos 4 caracteres");
       if (n !== r) return toast("As duas senhas não estão iguais");
       b.disabled = true;
-      try { await A.trocarSenha(n, pin); pin = n; sessionStorage.setItem("pin-salao", pin); $("#s-nova").value = $("#s-rep").value = ""; toast("Senha trocada ✓ Use a nova da próxima vez."); }
+      try { await A.trocarSenha(n, pin); pin = n; sessionStorage.setItem(PIN_KEY, pin); $("#s-nova").value = $("#s-rep").value = ""; toast("Senha trocada ✓ Use a nova da próxima vez."); }
       catch (x) { toast(x.message); }
       b.disabled = false;
     }

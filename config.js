@@ -1,4 +1,15 @@
 // ============================================================
+//  MULTI-SALÃO AUTOMÁTICO (SUPABASE)
+//  Cole a Project URL e a Anon Key do seu Supabase aqui
+//  (passo a passo em servidor-supabase/COMO-ATIVAR-SUPABASE.md).
+//  Vazio = Modo Teste Local Multi-Salão (funciona no navegador).
+// ============================================================
+window.MULTI_SALAO = {
+  supabaseUrl: "",
+  supabaseAnonKey: ""
+};
+
+// ============================================================
 //  CONFIGURAÇÃO DO SALÃO — edite aqui sem medo
 // ============================================================
 window.SALAO = {

@@ -52,19 +52,97 @@
   }
   const arredondaDur = m => Math.ceil(m / 15) * 15;
 
-  // ---------- servidor (planilha Google) ou modo teste ----------
+  // ---------- servidor (Supabase Multi-Salão, Planilha Google ou modo teste) ----------
+  const SLUG = CFG._slug || "";
+  const MS = window.MULTI_SALAO || {};
+  const temSupa = !!(SLUG && MS.supabaseUrl && MS.supabaseAnonKey);
   const CHAVE_TESTE = "agenda-modo-teste";
   const lerTeste = () => { try { return JSON.parse(localStorage.getItem(CHAVE_TESTE) || "[]"); } catch (e) { return []; } };
   const gravarTeste = l => localStorage.setItem(CHAVE_TESTE, JSON.stringify(l));
+  const lerMulti = () => { try { return JSON.parse(localStorage.getItem("multi-salao-local") || "{}"); } catch (e) { return {}; } };
+  const gravarMulti = db => localStorage.setItem("multi-salao-local", JSON.stringify(db));
   const ativa = r => r.status === "confirmado" || (r.status === "aguardando_sinal" && Number(r.expira) > Date.now());
-  const modoTeste = () => !AG.url;
+  const modoTeste = () => SLUG ? !temSupa : !AG.url;
 
   async function chamar(dados) {
+    if (SLUG) {
+      if (temSupa) {
+        const r = await fetch(MS.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/agenda_rpc", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": MS.supabaseAnonKey,
+            "Authorization": "Bearer " + MS.supabaseAnonKey
+          },
+          body: JSON.stringify({ p_slug: SLUG, p_payload: dados })
+        });
+        const j = await r.json();
+        if (!j || !j.ok) throw new Error((j && j.erro) || "Erro no servidor");
+        return j;
+      }
+      return testeMulti(dados);
+    }
     if (modoTeste()) return teste(dados);
     const r = await fetch(AG.url, { method: "POST", body: JSON.stringify(dados), headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow" });
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || "Erro no servidor");
     return j;
+  }
+
+  function testeMulti(d) {
+    const db = lerMulti(), s = db[SLUG];
+    if (!s) throw new Error("Salão não encontrado");
+    const l = s.reservas || (s.reservas = []);
+    const salvar = () => { db[SLUG] = s; gravarMulti(db); };
+    if (d.acao === "config") return { ok: true, config: s.config || null };
+    if (d.acao === "ocupados") return { ok: true, ocupados: l.filter(r => r.data === d.data && ativa(r)).map(r => ({ inicio: r.hora, duracao: r.duracao })) };
+    if (d.acao === "reservar") {
+      const ini = hora2min(d.hora), fim = ini + Number(d.duracao);
+      if (l.some(r => r.data === d.data && ativa(r) && ini < hora2min(r.hora) + Number(r.duracao) && fim > hora2min(r.hora)))
+        throw new Error("Esse horário acabou de ser reservado por outra cliente. Escolha outro, por favor.");
+      const r = Object.assign({}, d, { id: "M" + Date.now().toString(36).toUpperCase().slice(-5), status: "aguardando_sinal", criado: Date.now(), expira: Date.now() + AG.minutosParaPagar * 60000 });
+      delete r.acao; l.push(r); salvar();
+      return { ok: true, id: r.id, expira: r.expira };
+    }
+    if (d.acao === "desmarcar") {
+      const r = l.find(x => String(x.id).toUpperCase() === String(d.id || "").trim().toUpperCase());
+      const zap = String(d.whatsapp || "").replace(/\D/g, "");
+      if (!r || String(r.whatsapp || "").replace(/\D/g, "").slice(-8) !== zap.slice(-8)) throw new Error("Não achei esse agendamento. Confira o código e o WhatsApp.");
+      if (String(r.status).indexOf("cancelado") === 0) throw new Error("Esse horário já foi desmarcado.");
+      if (!ativa(r)) throw new Error("Esse horário não está mais reservado.");
+      const horas = (new Date(r.data + "T" + r.hora + ":00").getTime() - Date.now()) / 3600000;
+      if (horas <= 0) throw new Error("Esse horário já passou. Fale com o salão pelo WhatsApp.");
+      const limite = AG.horasCancelamento !== undefined && AG.horasCancelamento !== "" ? Number(AG.horasCancelamento) : 24;
+      const devolve = horas >= limite && Number(r.sinal) > 0;
+      const resumo = { id: r.id, data: r.data, hora: r.hora, servico: r.servico, sinal: Number(r.sinal), nome: r.nome, status: r.status };
+      if (!d.confirmar) return { ok: true, reserva: resumo, horasFaltam: Math.floor(horas), devolve, limite };
+      r.status = "cancelado_cliente"; r.devolucao = devolve ? "pendente" : "nao"; salvar();
+      return { ok: true, reserva: resumo, devolve, limite };
+    }
+    if (d.acao === "status") {
+      const zap = String(d.whatsapp || "").replace(/\D/g, "").slice(-8), ids = (d.ids || []).map(x => String(x).toUpperCase());
+      return { ok: true, itens: l.filter(r => ids.includes(String(r.id).toUpperCase()) && String(r.whatsapp || "").replace(/\D/g, "").slice(-8) === zap)
+        .map(r => ({ id: r.id, data: r.data, hora: r.hora, status: r.status === "aguardando_sinal" && Number(r.expira) <= Date.now() ? "expirado" : r.status, devolucao: r.devolucao || "" })) };
+    }
+    if (String(d.pin || "") !== String(s.pin || "")) throw new Error("Senha errada");
+    if (d.acao === "lista") return { ok: true, reservas: l };
+    if (d.acao === "entrar") return { ok: true };
+    if (d.acao === "salvarConfig") { s.config = d.config; salvar(); return { ok: true }; }
+    if (d.acao === "trocarSenha") { s.pin = d.nova; salvar(); return { ok: true }; }
+    if (d.acao === "adicionar") {
+      const ini = hora2min(d.hora), fim = ini + Number(d.duracao);
+      const ch = l.find(r => r.data === d.data && ativa(r) && ini < hora2min(r.hora) + Number(r.duracao) && fim > hora2min(r.hora));
+      if (ch && !d.forcar) throw new Error(`CHOQUE: já tem ${ch.nome} às ${ch.hora} nesse horário.`);
+      const r = Object.assign({}, d, { id: "M" + Date.now().toString(36).toUpperCase().slice(-5), status: "confirmado", criado: Date.now(), expira: 0 });
+      delete r.acao; delete r.pin; delete r.forcar; l.push(r); salvar();
+      return { ok: true, id: r.id };
+    }
+    const r = l.find(x => x.id === d.id); if (!r) throw new Error("Reserva não encontrada");
+    if (d.acao === "confirmar") r.status = "confirmado";
+    if (d.acao === "cancelar") r.status = "cancelado";
+    if (d.acao === "devolvido") r.devolucao = "feita";
+    salvar();
+    return { ok: true, reserva: r };
   }
   // imita a planilha, para testar sem internet
   function teste(d) {

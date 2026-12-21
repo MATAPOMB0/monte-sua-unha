@@ -1956,7 +1956,7 @@
       ${agendaLigada() ? `<button data-m="meus">${ic("lista")}Meus agendamentos${meusProximos().length ? ` <span class="g-num">${meusProximos().length}</span>` : ""}</button>` : ""}
       ${agendaLigada() ? `<button data-m="regras">${ic("doc")}Regras e privacidade</button>` : ""}
       <div class="g-sep"></div>
-      <a href="salao.html" class="g-salao">${ic("chave")}Área do salão</a>`;
+      <a href="salao.html${CFG._slug ? "?salao=" + encodeURIComponent(CFG._slug) : ""}" class="g-salao">${ic("chave")}Área do salão</a>`;
   }
   function menu(abrir) {
     if (abrir) gaveta.innerHTML = menuHTML();
