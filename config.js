@@ -5,8 +5,8 @@
 //  Vazio = Modo Teste Local Multi-Salão (funciona no navegador).
 // ============================================================
 window.MULTI_SALAO = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://quyrxtjqcgiufzrvssbg.supabase.co",
+  supabaseAnonKey: "sb_publishable_kKpSud8hPnRBNZJAi_78Fg_micBQ7YR"
 };
 
 // ============================================================
