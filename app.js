@@ -551,30 +551,112 @@
     return `<svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
   }
 
-  // miniatura macro real em um dedo de verdade (para os botões de formato, comprimento, acabamento e decoração)
+  // ============================================================
+  //  GALERIA 100% FOTOS REAIS DO ESTÚDIO (ZERO FIGURINHA VETORIAL)
+  // ============================================================
+  const FOTOS_FMT = {
+    amendoado: "catalogo/fmt_amendoado.jpg",
+    quadrado:  "catalogo/fmt_quadrado.jpg",
+    squoval:   "catalogo/fmt_squoval.jpg",
+    redondo:   "catalogo/fmt_redondo.jpg",
+    oval:      "catalogo/fmt_oval.jpg",
+    bailarina: "catalogo/fmt_bailarina.jpg",
+    stiletto:  "catalogo/fmt_stiletto.jpg",
+    batom:     "catalogo/fmt_batom.jpg"
+  };
+  const FOTOS_COMP = {
+    curto: "catalogo/fmt_redondo.jpg",
+    medio: "catalogo/comp_medio.jpg",
+    longo: "catalogo/comp_longo.jpg",
+    extra: "catalogo/comp_extra.jpg"
+  };
+  const FOTOS_ACAB = {
+    brilho:       "catalogo/fmt_amendoado.jpg",
+    matte:        "catalogo/ac_matte.jpg",
+    cromado:      "catalogo/ac_cromado.jpg",
+    perolado:     "catalogo/ac_perolado.jpg",
+    glitter:      "catalogo/ac_glitter.jpg",
+    olho_de_gato: "catalogo/ac_olho_de_gato.jpg",
+    holografico:  "catalogo/ac_holografico.jpg"
+  };
+  const FOTOS_DEC = {
+    nenhum:      "catalogo/fmt_oval.jpg",
+    francesinha: "catalogo/comp_medio.jpg",
+    baby_boomer: "catalogo/dec_baby_boomer.jpg",
+    ombre:       "catalogo/dec_ombre.jpg",
+    meia_lua:    "catalogo/dec_meia_lua.jpg",
+    marmore:     "catalogo/dec_marmore.jpg",
+    linhas:      "catalogo/dec_linhas.jpg",
+    poa:         "catalogo/dec_poa.jpg",
+    coracoes:    "catalogo/dec_coracoes.jpg",
+    floral:      "catalogo/dec_floral.jpg",
+    encapsulada: "catalogo/dec_encapsulada.jpg"
+  };
+  const FOTOS_COR = {
+    "#f3d6cf": "catalogo/fmt_redondo.jpg",
+    "#f1cfc4": "catalogo/cor_rosa_leitoso.jpg",
+    "#e7b9a8": "catalogo/cor_nude_pessego.jpg",
+    "#d9a38f": "catalogo/cor_nude_caramelo.jpg",
+    "#b98068": "catalogo/cor_nude_canela.jpg",
+    "#8a5a48": "catalogo/cor_chocolate.jpg",
+    "#f7c6d0": "catalogo/cor_rosa_bebe.jpg",
+    "#ef9bb0": "catalogo/cor_rosa_chiclete.jpg",
+    "#e6a1a8": "catalogo/cor_rose.jpg",
+    "#d9577a": "catalogo/cor_pink.jpg",
+    "#c43d6b": "catalogo/cor_magenta.jpg",
+    "#e86a4f": "catalogo/cor_coral.jpg",
+    "#e2332e": "catalogo/fmt_amendoado.jpg",
+    "#c8181f": "catalogo/fmt_amendoado.jpg",
+    "#b3141f": "catalogo/comp_longo.jpg",
+    "#8e1b2b": "catalogo/cor_marsala.jpg",
+    "#5a0f24": "catalogo/cor_vinho.jpg",
+    "#6d3b2f": "catalogo/cor_cacau_cat.jpg",
+    "#ffffff": "catalogo/ac_perolado.jpg",
+    "#f6f1e9": "catalogo/cor_offwhite.jpg",
+    "#c9c3bd": "catalogo/ac_olho_de_gato.jpg",
+    "#6b6466": "catalogo/ac_matte.jpg",
+    "#1d1a1c": "catalogo/cor_preto.jpg",
+    "#191618": "catalogo/cor_preto.jpg",
+    "#9fc5e8": "catalogo/cor_azul.jpg",
+    "#2f4f9a": "catalogo/cor_azul.jpg",
+    "#b7d7b0": "catalogo/cor_verde_menta.jpg",
+    "#3f6b4c": "catalogo/cor_verde_musgo.jpg",
+    "#c9b3e6": "catalogo/cor_lilas.jpg",
+    "#f6dd7a": "catalogo/dec_poa.jpg",
+    "#f3a35c": "catalogo/cor_coral.jpg",
+    "#c9a24a": "catalogo/fmt_batom.jpg",
+    "#c0c0c8": "catalogo/ac_olho_de_gato.jpg",
+    "#d7a08f": "catalogo/ac_cromado.jpg"
+  };
+
+  function fotoCard(src, alt) {
+    return `<div class="mini-wrap"><img class="mini-foto" src="${src}" alt="${esc(alt)}" loading="lazy"></div>`;
+  }
+
+  function fotoAtual(s) {
+    if (s.foto && s._verRef) return { src: s.foto, legenda: "Sua foto de referência" };
+    if (s._foto && s._foto.src) return s._foto;
+    const u = (s.unhas && s.unhas[0]) || unha();
+    if (u.design && u.design !== "nenhum" && FOTOS_DEC[u.design])
+      return { src: FOTOS_DEC[u.design], legenda: "Decoração · " + (byId(DECORACOES, u.design) || {}).nome };
+    if (u.acabamento && u.acabamento !== "brilho" && FOTOS_ACAB[u.acabamento])
+      return { src: FOTOS_ACAB[u.acabamento], legenda: "Acabamento · " + (byId(ACABAMENTOS, u.acabamento) || {}).nome };
+    const corH = (u.cor || "").toLowerCase();
+    if (FOTOS_COR[corH])
+      return { src: FOTOS_COR[corH], legenda: "Cor · " + nomeCor(corH) };
+    if (FOTOS_FMT[s.formato])
+      return { src: FOTOS_FMT[s.formato], legenda: "Formato · " + (byId(FORMATOS, s.formato) || {}).nome };
+    return { src: "insp/hero_unha.jpg", legenda: "Acabamento real em gel" };
+  }
+
+  function definirFoto(src, legenda) {
+    st._verRef = false;
+    if (src) st._foto = { src, legenda };
+  }
+
+  // miniatura real para botões de opção
   function miniUnha(n, shape, compF, pid, fixF) {
-    if (MAOS.length) {
-      const m = maoAtual(st) || MAOS[0];
-      const u = m.unhas[2], plate = placa(u), w = plate ? Math.max(u.w, plate.larg) : u.w;
-      const minL = plate ? Math.abs(plate.top) + w * 0.24 : u.b + w * 0.15;
-      const L = Math.max(minL, u.b + w * (0.15 + (compF - 1.15) * 1.1));
-      const Lv = Math.max(minL, u.b + w * (0.15 + ((fixF || compF) - 1.15) * 1.1));
-      const nail = nailSVG(n, shape, w, L, pid, u.b, plate, false);
-      const sd = f2(w * 0.075);
-      const defs = `<filter id="${pid}sh" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="${sd}"/></filter>${nail.defs}`;
-      const vw = w * 2.55, vh = Math.max(Lv + w * 1.45, w * 3.15);
-      const vx = u.x - vw / 2, vy = u.y - Lv - w * 0.32;
-      return `<div class="mini-wrap"><svg class="mini-foto" viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>
-        <image href="${m.foto}" x="0" y="0" width="${m.largura}" height="${m.altura}"/>
-        <g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})">
-          <path d="${nail.path}" fill="#24110b" opacity=".20" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.06)})" ${plate ? `clip-path="url(#${pid}up2)"` : ""}/>
-          ${nail.body}
-        </g></svg></div>`;
-    }
-    const w = 30, L = w * compF, Lv = w * (fixF || compF);
-    const nail = nailSVG(n, shape, w, L, pid);
-    const vbH = Lv + w * 0.55 + 8;
-    return `<svg viewBox="${-w * 0.8} ${-Lv - 4} ${w * 1.6} ${vbH}" xmlns="http://www.w3.org/2000/svg"><defs>${nail.defs}</defs>${nail.body}</svg>`;
+    return fotoCard(FOTOS_FMT[shape] || "insp/hero_unha.jpg", shape);
   }
 
   // ============================================================
@@ -638,6 +720,8 @@
     Object.assign(st, { tecnica: p.tecnica, formato: p.formato, comprimento: p.comprimento, servico: "aplicacao" });
     st.unhas = p.unhas.map(u => Object.assign({}, u));
     st.sel = [0, 1, 2, 3, 4];
+    st._verRef = false;
+    st._foto = p.foto ? { src: p.foto, legenda: p.nome } : null;
   }
 
   // ============================================================
@@ -857,13 +941,14 @@
 
   function renderResultado() {
     const rec = recomendar(st.quiz.r);
-    const prev = Object.assign({}, st, rec);
+    const prev = Object.assign({}, st, rec, { _foto: null, _verRef: false });
+    const fRec = fotoAtual(prev);
     const e = estimativa(prev);
     app.innerHTML = `<div class="quiz painel resultado">
       <div class="barra"><i style="width:100%"></i></div>
-      <h2>Sua unha ideal ✨</h2>
+      <h2>Sua unha ideal</h2>
       <p class="sub">${byId(TECNICAS, rec.tecnica).nome} · ${byId(FORMATOS, rec.formato).nome} · ${byId(COMPRIMENTOS, rec.comprimento).nome}</p>
-      <div class="previa" style="margin-bottom:12px">${maoSVG(prev, { pid: "rs" })}</div>
+      <div class="previa" style="margin-bottom:12px"><img class="foto-real-main" src="${fRec.src}" alt="${esc(fRec.legenda)}" style="max-height:420px"></div>
       <ul class="porque">${rec.porque.map(([t, d]) => `<li><b>${t}:</b> ${d}</li>`).join("")}</ul>
       <div class="estimativa" style="margin-top:12px"><div><b>${dinheiro(e.preco)}</b><small>estimativa</small></div><div><b>${horas(e.tempo)}</b><small>duração aprox.</small></div></div>
       <div class="acoes" style="margin-top:14px">
@@ -873,32 +958,46 @@
     </div>`;
     $("#r-usar").onclick = () => {
       Object.assign(st, { tecnica: rec.tecnica, formato: rec.formato, comprimento: rec.comprimento, servico: rec.servico });
-      st.unhas = rec.unhas; st.sel = [0, 1, 2, 3, 4]; st.tela = "montador"; st.passo = 3; render(); scrollTo(0, 0);
+      st.unhas = rec.unhas; st.sel = [0, 1, 2, 3, 4]; st._foto = fRec; st._verRef = false; st.tela = "montador"; st.passo = 3; render(); scrollTo(0, 0);
     };
     $("#r-refazer").onclick = () => { st.quiz = { i: 0, r: {} }; render(); };
   }
 
-  // ---------- montador ----------
+  // ---------- montador (100% Fotos Reais + Zoom Macro HD) ----------
+  function resumoChipsHTML() {
+    const u = atual();
+    const fmt = (byId(FORMATOS, st.formato) || {}).nome || "";
+    const cmp = (byId(COMPRIMENTOS, st.comprimento) || {}).nome || "";
+    const acb = (byId(ACABAMENTOS, u.acabamento) || {}).nome || "";
+    const dec = u.design && u.design !== "nenhum" ? (byId(DECORACOES, u.design) || {}).nome : "";
+    return `<div class="resumo-chips">
+      <span class="r-chip">${esc(CURTO[st.tecnica] || "")}</span>
+      <span class="r-chip">${esc(fmt)}</span>
+      <span class="r-chip">${esc(cmp)}</span>
+      <span class="r-chip"><i style="background:${u.cor}"></i>${esc(nomeCor(u.cor))}</span>
+      <span class="r-chip">${esc(acb)}</span>
+      ${dec ? `<span class="r-chip">${esc(dec)}</span>` : ""}
+    </div>`;
+  }
+
   function renderMontador() {
-    const mostraDedos = st.passo === 3 || st.passo === 4;
     app.innerHTML = `<div class="montador">
       <div class="previa-box">
         <div class="previa-wrap">
           <div class="previa" id="previa"></div>
-          <div class="zoom-bar" id="zoom-bar" aria-label="Zoom e visualização 3D">
+          <div class="zoom-bar" id="zoom-bar" aria-label="Zoom da foto real">
             <button type="button" class="zm-btn ${zm === 1 ? "on" : ""}" data-zm="1">1×</button>
             <button type="button" class="zm-btn ${zm === 2 ? "on" : ""}" data-zm="2">2×</button>
             <button type="button" class="zm-btn ${zm === 3 ? "on" : ""}" data-zm="3">3× Close</button>
-            <button type="button" class="zm-btn ${tilt3d ? "on" : ""}" id="btn-3d" title="Inclinação 3D com reflexo">3D</button>
           </div>
-          <span class="zoom-dica" id="zoom-dica">Arraste para ver cada unha de perto</span>
+          <span class="zoom-dica" id="zoom-dica">Arraste para ver o acabamento de perto</span>
         </div>
         <div id="dedos-box"></div>
-        <div class="pele-row">${MAOS.length
-          ? `Tom de pele: ${MAOS.map((m, i) => `<button class="pele ${maoAtual(st) === m ? "on" : ""}" style="background:${m.pele || "#e8b896"}" data-mao="${i}" aria-label="tom de pele"></button>`).join("")}
-             <button class="minha-btn ${MINHA && maoAtual(st) === MINHA ? "on" : ""}" data-minha type="button">${MINHA ? `<img src="${MINHA.foto}" alt="">` : "📷"} Minha mão</button>`
-          : "Tom de pele: " + PELES.map(p => `<button class="pele ${st.pele === p ? "on" : ""}" style="background:${p}" data-pele="${p}" aria-label="tom de pele"></button>`).join("")}</div>
-        ${MINHA && maoAtual(st) === MINHA ? `<div class="pele-row"><button class="link" data-refazer-minha type="button">Trocar ou ajustar a foto da minha mão</button></div>` : ""}
+        <div class="ref-row">
+          <label class="ref-btn">Enviar minha foto de referência<input type="file" accept="image/*" id="ref-up" hidden></label>
+          ${st.foto ? `<button type="button" class="ref-btn ${st._verRef ? "on" : ""}" id="ref-toggle">${st._verRef ? "Ver catálogo real" : "Ver minha foto"}</button>
+            <button type="button" class="link" id="ref-rm">Remover</button>` : ""}
+        </div>
       </div>
       <div>
         <nav class="passos">${PASSOS.map((p, i) => `<button class="passo ${i === st.passo ? "on" : ""} ${i < st.passo ? "ok" : ""}" data-passo="${i}"><span class="n">${i < st.passo ? "✓" : i + 1}</span>${p}</button>`).join("")}</nav>
@@ -906,17 +1005,16 @@
       </div>
     </div>`;
     renderPrevia();
-    $("#dedos-box").innerHTML = mostraDedos ? dedosHTML() : "";
-    $$("[data-pele]", app).forEach(b => b.onclick = () => { st.pele = b.dataset.pele; render(); });
-    $$("[data-mao]", app).forEach(b => b.onclick = () => { const era = !!MINHA && maoAtual(st) === MINHA; st.mao = +b.dataset.mao; if (era) render(); else { marcarPele(); atualizar(); } });
-    $$("[data-minha]", app).forEach(b => b.onclick = () => {
-      if (MINHA) { st.mao = "minha"; render(); } else abrirMinhaMao(false);
-    });
-    $$("[data-refazer-minha]", app).forEach(b => b.onclick = () => abrirMinhaMao(true));
-    ligarLuz();
+    $("#dedos-box").innerHTML = resumoChipsHTML();
+    const ru = $("#ref-up");
+    if (ru) ru.onchange = () => {
+      const f = ru.files[0]; if (!f) return;
+      reduzirImagem(f, 1100).then(url => { st.foto = url; st._verRef = true; zm = 1; panX = 0; panY = 0; render(); toast("Foto de referência adicionada ao seu pedido!"); });
+    };
+    const rt = $("#ref-toggle"); if (rt) rt.onclick = () => { st._verRef = !st._verRef; zm = 1; panX = 0; panY = 0; render(); };
+    const rr = $("#ref-rm"); if (rr) rr.onclick = () => { st.foto = ""; st._verRef = false; render(); };
     ligarZoom();
     $$("[data-passo]", app).forEach(b => b.onclick = () => { st.passo = +b.dataset.passo; atualizar(true); });
-    bindDedos();
     renderPainel();
   }
 
@@ -1153,10 +1251,8 @@
     salvar();
     if (st.tela !== "montador" || !$("#painel")) return render();
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* ok */ }
-    const mostraDedos = st.passo === 3 || st.passo === 4;
     renderPrevia();
-    $("#dedos-box").innerHTML = mostraDedos ? dedosHTML() : "";
-    bindDedos();
+    const db = $("#dedos-box"); if (db) db.innerHTML = resumoChipsHTML();
     $$(".passo", app).forEach((b, i) => {
       b.classList.toggle("on", i === st.passo); b.classList.toggle("ok", i < st.passo);
       b.querySelector(".n").textContent = i < st.passo ? "✓" : i + 1;
@@ -1171,150 +1267,69 @@
     } else scrollTo(0, y);
   }
 
-  function marcarPele() {
-    $$("[data-mao]", app).forEach(b => b.classList.toggle("on", maoAtual(st) === MAOS[+b.dataset.mao]));
-    const mb = $("[data-minha]", app); if (mb) mb.classList.toggle("on", !!MINHA && maoAtual(st) === MINHA);
-  }
+  function marcarPele() {}
 
   function renderPrevia() {
     const el = $("#previa"); if (!el) return;
     app.dataset.passo = st.passo;
-    el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4, luzFora: true });
-    el.style.background = MAOS.length ? (maoAtual(st).fundo || "") : "";
-    if (st.passo === 3 || st.passo === 4)
-      $$(".dedo", el).forEach(g => g.onclick = () => { if (!arrastouZoom) selecionarDedo(+g.dataset.i); });
-    aplicarLuz();
+    const f = fotoAtual(st);
+    const imgExist = $("img.foto-real-main", el);
+    if (imgExist && imgExist.getAttribute("src") === f.src) {
+      const cap = $(".foto-cap", el); if (cap) cap.textContent = f.legenda;
+    } else {
+      el.innerHTML = `<div class="foto-palco"><img class="foto-real-main" src="${f.src}" alt="${esc(f.legenda)}" draggable="false"></div>
+        <span class="foto-cap">${esc(f.legenda)}</span>`;
+    }
     aplicarZoom();
   }
 
-  // ---------- luz em movimento + zoom macro vetorial (viewBox nítido) + inclinação 3D ----------
-  let lx = 0, ly = 0, alvo = 0, alvoY = 0, rafLuz = 0, sensorPedido = false, balancou = false;
-  let zm = 1, focoX = null, focoY = null, tilt3d = true, arrastouZoom = false;
-  function baseVB() {
-    const palco = $("#previa .palco");
-    if (!palco || !palco.dataset.vb) return null;
-    return palco.dataset.vb.split(" ").map(Number);
-  }
-  function alvoDedo(idx) {
-    const m = MAOS.length ? maoAtual(st) : null;
-    if (!m || !m.unhas) return null;
-    const u = m.unhas[idx != null ? idx : 2];
-    const comp = byId(COMPRIMENTOS, st.comprimento) || COMPRIMENTOS[1];
-    const L = u.b + u.w * (0.15 + (comp.f - 1.15) * 1.1);
-    return { x: u.x, y: u.y - L * 0.42 };
-  }
+  // ---------- zoom HD real na fotografia + arraste livre ----------
+  let zm = 1, panX = 0, panY = 0;
   function aplicarZoom() {
-    const palco = $("#previa .palco");
+    const palco = $("#previa .foto-palco");
     const box = $("#previa");
-    const vb = baseVB();
-    if (palco && vb) {
-      const [bx, by, bw, bh] = vb;
-      const nw = bw / zm, nh = bh / zm;
-      if (zm <= 1.02) {
-        focoX = bx + bw / 2; focoY = by + bh / 2;
-      } else {
-        if (focoX == null || focoY == null) {
-          const p = alvoDedo(st.sel.length === 1 ? st.sel[0] : 2);
-          focoX = p ? p.x : bx + bw / 2;
-          focoY = p ? p.y : by + bh * 0.28;
-        }
-        focoX = Math.max(bx + nw / 2, Math.min(bx + bw - nw / 2, focoX));
-        focoY = Math.max(by + nh / 2, Math.min(by + bh - nh / 2, focoY));
-      }
-      const curVB = `${f2(focoX - nw / 2)} ${f2(focoY - nh / 2)} ${f2(nw)} ${f2(nh)}`;
-      $$("svg", palco).forEach(s => s.setAttribute("viewBox", curVB));
-      const rx = tilt3d ? f2(-ly * (zm > 1 ? 3 : 6.5)) : 0;
-      const ry = tilt3d ? f2(lx * (zm > 1 ? 4 : 8.5)) : 0;
-      palco.style.transform = tilt3d ? `perspective(950px) rotateX(${rx}deg) rotateY(${ry}deg)` : "none";
+    if (palco) {
+      const lim = (zm - 1) * 48;
+      panX = zm <= 1.02 ? 0 : Math.max(-lim, Math.min(lim, panX));
+      panY = zm <= 1.02 ? 0 : Math.max(-lim, Math.min(lim, panY));
+      palco.style.transform = `translate3d(${f2(panX)}%, ${f2(panY)}%, 0) scale(${f2(zm)})`;
     }
     if (box) box.classList.toggle("zoomed", zm > 1.05);
     const dica = $("#zoom-dica"); if (dica) dica.classList.toggle("on", zm > 1.05);
     $$("#zoom-bar [data-zm]").forEach(b => b.classList.toggle("on", Math.abs(+b.dataset.zm - zm) < 0.25));
-    const b3 = $("#btn-3d"); if (b3) b3.classList.toggle("on", tilt3d);
   }
-  function definirZoom(novo, focarUnhas) {
+  function definirZoom(novo) {
     zm = Math.max(1, Math.min(3.5, novo));
-    if (zm <= 1.02) { zm = 1; focoX = null; focoY = null; }
-    else if (focarUnhas) {
-      const p = alvoDedo(st.sel.length === 1 ? st.sel[0] : 2);
-      if (p) { focoX = p.x; focoY = p.y; }
-    }
+    if (zm <= 1.02) { zm = 1; panX = 0; panY = 0; }
     aplicarZoom();
   }
   function ligarZoom() {
     const el = $("#previa"); if (!el) return;
-    $$("#zoom-bar [data-zm]").forEach(b => b.onclick = () => {
-      const v = +b.dataset.zm;
-      definirZoom(v, v > 1);
-    });
-    const b3 = $("#btn-3d"); if (b3) b3.onclick = () => { tilt3d = !tilt3d; aplicarZoom(); };
+    $$("#zoom-bar [data-zm]").forEach(b => b.onclick = () => definirZoom(+b.dataset.zm));
     el.onwheel = e => {
       if (!e.ctrlKey && zm <= 1 && e.deltaY > 0) return;
       e.preventDefault();
-      const passo = e.deltaY < 0 ? 0.35 : -0.35;
-      const era1 = zm <= 1.02 && passo > 0;
-      definirZoom(zm + passo, era1);
+      definirZoom(zm + (e.deltaY < 0 ? 0.35 : -0.35));
     };
-    let arr = false, sx = 0, sy = 0, sfx = 0, sfy = 0;
+    let arr = false, sx = 0, sy = 0, spx = 0, spy = 0;
     el.addEventListener("pointerdown", e => {
-      arrastouZoom = false;
       if (zm <= 1.02) return;
-      arr = true; sx = e.clientX; sy = e.clientY; sfx = focoX || 0; sfy = focoY || 0;
+      arr = true; sx = e.clientX; sy = e.clientY; spx = panX; spy = panY;
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
     });
     el.addEventListener("pointermove", e => {
-      const r = el.getBoundingClientRect();
-      moverLuz(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
       if (!arr) return;
-      const vb = baseVB(); if (!vb) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.hypot(dx, dy) > 5) arrastouZoom = true;
-      focoX = sfx - (dx / r.width) * (vb[2] / zm);
-      focoY = sfy - (dy / r.height) * (vb[3] / zm);
+      const r = el.getBoundingClientRect();
+      panX = spx + ((e.clientX - sx) / r.width) * 100;
+      panY = spy + ((e.clientY - sy) / r.height) * 100;
       aplicarZoom();
     });
-    el.addEventListener("pointerup", () => { arr = false; setTimeout(() => (arrastouZoom = false), 40); });
+    el.addEventListener("pointerup", () => { arr = false; });
     el.addEventListener("pointercancel", () => { arr = false; });
-    el.addEventListener("pointerleave", () => { moverLuz(0, 0); });
   }
-  function aplicarLuz() {
-    $$("#previa .luz").forEach(g => g.setAttribute("transform", `translate(${f2(lx * g.dataset.w * 0.18)} 0)`));
-    const t = `translate(${f2(lx * 0.35)} 0)`;
-    $$("#shared-defs #chrome, #shared-defs #holo").forEach(gr => gr.setAttribute("gradientTransform", t));
-    $$('#previa linearGradient[id$="cat"], #previa radialGradient[id$="cat"]').forEach(gr => gr.setAttribute("gradientTransform", `translate(${f2(lx * 0.22)} 0)`));
-    aplicarZoom();
-  }
-  function moverLuz(vx, vy) {
-    alvo = Math.max(-1, Math.min(1, vx));
-    if (vy != null) alvoY = Math.max(-1, Math.min(1, vy));
-    if (rafLuz) return;
-    const passo = () => {
-      lx += (alvo - lx) * 0.18;
-      ly += (alvoY - ly) * 0.18;
-      aplicarLuz();
-      rafLuz = (Math.abs(alvo - lx) > 0.005 || Math.abs(alvoY - ly) > 0.005) ? requestAnimationFrame(passo) : 0;
-    };
-    rafLuz = requestAnimationFrame(passo);
-  }
-  function ligarLuz() {
-    const el = $("#previa"); if (!el) return;
-    el.onpointerdown = () => {
-      if (sensorPedido) return; sensorPedido = true;
-      const D = window.DeviceOrientationEvent;
-      if (D && typeof D.requestPermission === "function") D.requestPermission().catch(() => {});
-    };
-    if (!balancou) { // balança a luz uma vez para a cliente perceber o efeito 3D
-      balancou = true;
-      const t0 = performance.now();
-      const anima = now => {
-        const k = (now - t0) / 1800;
-        if (k >= 1 || !$("#previa")) { moverLuz(0, 0); return; }
-        lx = alvo = Math.sin(k * Math.PI * 2) * 0.8; aplicarLuz();
-        requestAnimationFrame(anima);
-      };
-      requestAnimationFrame(anima);
-    }
-  }
+  function aplicarLuz() {}
+  function moverLuz() {}
+  function ligarLuz() {}
   window.addEventListener("deviceorientation", e => {
     if (e.gamma == null || !$("#previa")) return;
     moverLuz(e.gamma / 25);
@@ -1377,36 +1392,29 @@
   }
 
   function painelFormato() {
-    const n = unha({ cor: "#f1cfc4" });
-    return `<h2>Qual formato?</h2><p class="sub">O formato muda totalmente o visual da mão.</p>
+    return `<h2>Qual formato?</h2><p class="sub">Fotos reais de cada formato feito em mesa.</p>
       <div class="opcoes">${FORMATOS.map(f => `<button class="op ${st.formato === f.id ? "on" : ""}" data-formato="${f.id}">
-        ${miniUnha(n, f.id, 1.6, "fm" + f.id)}<b>${f.nome}</b><small>${f.dica}</small></button>`).join("")}</div>
+        ${fotoCard(FOTOS_FMT[f.id], f.nome)}<b>${f.nome}</b><small>${f.dica}</small></button>`).join("")}</div>
       ${avisosHTML()}${nav()}`;
   }
 
   function painelComprimento() {
     const tec = byId(TECNICAS, st.tecnica);
-    const n = unha({ cor: "#f1cfc4" });
-    return `<h2>Qual comprimento?</h2><p class="sub">Medido a partir da ponta do dedo.</p>
+    return `<h2>Qual comprimento?</h2><p class="sub">Veja a proporção real na mão para escolher o ideal.</p>
       <div class="opcoes">${COMPRIMENTOS.map(c => {
         const bloq = !tec.alonga && (c.id === "longo" || c.id === "extra");
         const ex = CFG.comprimentos[c.id].preco;
         return `<button class="op ${st.comprimento === c.id ? "on" : ""}" data-comprimento="${c.id}" ${bloq ? "disabled" : ""}>
-          ${miniUnha(n, st.formato, c.f, "cp" + c.id, 2.45)}<b>${c.nome}</b><small>${bloq ? "Precisa de alongamento" : c.dica}</small>
+          ${fotoCard(FOTOS_COMP[c.id], c.nome)}<b>${c.nome}</b><small>${bloq ? "Precisa de alongamento" : c.dica}</small>
           ${ex ? `<span class="preco">+ ${dinheiro(ex)}</span>` : ""}</button>`;
       }).join("")}</div>
-      ${!tec.alonga ? `<div class="dica">💡 ${tec.nome} é feito na sua unha natural. Para longo ou extra longo, volte e escolha um alongamento (fibra, gel, acrílico ou polygel).</div>` : ""}
+      ${!tec.alonga ? `<div class="dica">${tec.nome} é feito na sua unha natural. Para longo ou extra longo, volte e escolha um alongamento.</div>` : ""}
       ${avisosHTML()}${nav()}`;
   }
 
   function painelCor() {
     const u = atual();
-    const quem = st.sel.length === 5 ? "todas as unhas" : st.sel.map(i => DEDOS[i].toLowerCase()).join(", ");
-    return `<h2>Cor e acabamento</h2><p class="sub">Pintando: <b>${quem}</b></p>
-      <div class="atalhos">
-        <button class="chip" data-atalho="anelar">✨ Unha de destaque no anelar</button>
-        <button class="chip" data-atalho="copiar">Copiar para todas</button>
-      </div>
+    return `<h2>Cor e acabamento</h2><p class="sub">Toque em uma cor ou acabamento para ver a foto real em alta definição.</p>
       ${PALETAS.map(p => `<div class="grupo-cor"><small>${p.nome}</small><div class="cores">
         ${p.cores.map(([h, nm]) => `<button class="cor ${u.cor === h ? "on" : ""}" style="background:${h}" data-cor="${h}" title="${nm}" aria-label="${nm}"></button>`).join("")}
       </div></div>`).join("")}
@@ -1417,7 +1425,7 @@
       <div class="opcoes">${ACABAMENTOS.map(a => {
         const ex = CFG.acabamentos[a.id].preco;
         return `<button class="op ${u.acabamento === a.id ? "on" : ""}" data-acabamento="${a.id}">
-          ${miniUnha(Object.assign({}, u, { acabamento: a.id, design: "nenhum", pedrarias: false }), "amendoado", 1.6, "ac" + a.id)}
+          ${fotoCard(FOTOS_ACAB[a.id], a.nome)}
           <b>${a.nome}</b>${ex ? `<span class="preco">+ ${dinheiro(ex)}/unha</span>` : ""}</button>`;
       }).join("")}</div>
       ${avisosHTML()}${nav()}`;
@@ -1425,18 +1433,12 @@
 
   function painelDecoracao() {
     const u = atual();
-    const quem = st.sel.length === 5 ? "todas as unhas" : st.sel.map(i => DEDOS[i].toLowerCase()).join(", ");
     const cores2 = ["#ffffff", "#f6f1e9", "#1d1a1c", "#c9a24a", "#c0c0c8", "#d7a08f", "#e58aa5", "#b3141f", "#f7c6d0", "#9fc5e8", "#c9b3e6", "#b7d7b0"];
-    return `<h2>Decoração</h2><p class="sub">Decorando: <b>${quem}</b></p>
-      <div class="atalhos">
-        <button class="chip" data-atalho="anelar">✨ Só no anelar</button>
-        <button class="chip" data-atalho="anelar-ind">Anelar + indicador</button>
-        <button class="chip" data-atalho="copiar">Copiar para todas</button>
-      </div>
+    return `<h2>Decoração</h2><p class="sub">Escolha a arte desejada — todas as fotos são trabalhos reais.</p>
       <div class="opcoes">${DECORACOES.map(d => {
         const ex = CFG.decoracoes[d.id].preco;
         return `<button class="op ${u.design === d.id ? "on" : ""}" data-design="${d.id}">
-          ${miniUnha(Object.assign({}, u, { design: d.id, pedrarias: false, cor2: d.id === "nenhum" ? u.cor2 : (u.cor2 === u.cor ? "#ffffff" : u.cor2) }), "amendoado", 1.6, "dc" + d.id)}
+          ${fotoCard(FOTOS_DEC[d.id], d.nome)}
           <b>${d.nome}</b>${ex ? `<span class="preco">+ ${dinheiro(ex)}/unha</span>` : ""}</button>`;
       }).join("")}</div>
       ${u.design !== "nenhum" ? `<h3>Cor da decoração</h3><div class="cores">
@@ -1926,16 +1928,16 @@
       }
       atualizar();
     });
-    on("[data-formato]", b => { st.formato = b.dataset.formato; atualizar(); });
-    on("[data-comprimento]", b => { st.comprimento = b.dataset.comprimento; atualizar(); });
-    on("[data-cor]", b => { setUnhas({ cor: b.dataset.cor }); atualizar(); });
+    on("[data-formato]", b => { st.formato = b.dataset.formato; definirFoto(FOTOS_FMT[st.formato], "Formato · " + (byId(FORMATOS, st.formato) || {}).nome); atualizar(); });
+    on("[data-comprimento]", b => { st.comprimento = b.dataset.comprimento; definirFoto(FOTOS_COMP[st.comprimento], "Comprimento · " + (byId(COMPRIMENTOS, st.comprimento) || {}).nome); atualizar(); });
+    on("[data-cor]", b => { const h = b.dataset.cor; setUnhas({ cor: h }); definirFoto(FOTOS_COR[h.toLowerCase()], "Cor · " + nomeCor(h)); atualizar(); });
     on("[data-cor2]", b => { setUnhas({ cor2: b.dataset.cor2 }); atualizar(); });
-    on("[data-acabamento]", b => { setUnhas({ acabamento: b.dataset.acabamento }); atualizar(); });
+    on("[data-acabamento]", b => { const a = b.dataset.acabamento; setUnhas({ acabamento: a }); definirFoto(FOTOS_ACAB[a], "Acabamento · " + (byId(ACABAMENTOS, a) || {}).nome); atualizar(); });
     on("[data-design]", b => {
-      const u = atual(), patch = { design: b.dataset.design };
+      const u = atual(), d = b.dataset.design, patch = { design: d };
       if (u.cor2 === u.cor) patch.cor2 = "#ffffff";
-      if (b.dataset.design === "baby_boomer" && !NOME_COR[u.cor]) patch.cor2 = "#fffaf6";
-      setUnhas(patch); atualizar();
+      if (d === "baby_boomer" && !NOME_COR[u.cor]) patch.cor2 = "#fffaf6";
+      setUnhas(patch); definirFoto(FOTOS_DEC[d], "Decoração · " + (byId(DECORACOES, d) || {}).nome); atualizar();
     });
     on("[data-pedrarias]", () => { setUnhas({ pedrarias: !atual().pedrarias }); atualizar(); });
     on("[data-atalho]", b => {
@@ -2039,45 +2041,49 @@
   }
 
   function gerarImagem() {
-    const W = 1080, Hh = 1350, bg = "#F5F0EA";
-    const temFoto = !!st.foto;
-    const maxC = temFoto ? 40 : 58;
+    const W = 1080, Hh = 1350, bg = "#FBF5EF";
+    const f = fotoAtual(st);
     const linhas = [];
     linhas.push(["b", `${byId(TECNICAS, st.tecnica).nome} · ${byId(SERVICOS, st.servico).nome}`]);
     linhas.push(["n", `${byId(FORMATOS, st.formato).nome} · ${byId(COMPRIMENTOS, st.comprimento).nome}`]);
-    gruposUnhas().forEach(g => quebrar(`${g.dedos}: ${g.t}`, maxC).forEach((l, i) => linhas.push([i ? "n" : "n", l])));
+    gruposUnhas().forEach(g => quebrar(`${g.dedos}: ${g.t}`, 52).forEach(l => linhas.push(["n", l])));
     const e = estimativa(st);
     linhas.push(["r", `Estimativa: ${dinheiro(e.preco)} · ${horas(e.tempo)}`]);
     if (st.cliente.nome) linhas.push(["n", `Cliente: ${st.cliente.nome}`]);
-    const mao = maoSVG(st, { pid: "ex", bg: "#EAE0D5", embed: true }).replace("<svg ", `<svg x="80" y="190" width="920" height="745" preserveAspectRatio="xMidYMin slice" `);
-    let txt = "", y = 1010;
-    linhas.slice(0, 9).forEach(([tipo, l]) => {
-      const fw = tipo === "b" ? 700 : 400, col = tipo === "r" ? "#8D4552" : "#181211";
-      txt += `<text x="90" y="${y}" font-family="Georgia, serif" font-size="${tipo === "b" ? 34 : 28}" font-weight="${fw}" fill="${col}">${esc(l)}</text>`;
-      y += tipo === "b" ? 46 : 40;
-    });
-    const fotoSVG = temFoto ? `<text x="990" y="1000" text-anchor="end" font-family="Arial" font-size="22" fill="#6D5F5A">Referência</text>
-      <clipPath id="fr"><rect x="740" y="1015" width="250" height="250" rx="20"/></clipPath>
-      <image href="${st.foto}" x="740" y="1015" width="250" height="250" preserveAspectRatio="xMidYMid slice" clip-path="url(#fr)"/>` : "";
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">
-      <defs>${sharedDefs()}</defs>
-      <rect width="${W}" height="${Hh}" fill="${bg}"/>
-      <text x="540" y="95" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#181211">${esc(CFG.nome)}</text>
-      <text x="540" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#6D5F5A">Meu design de unhas</text>
-      <rect x="80" y="190" width="920" height="745" rx="36" fill="#EAE0D5"/>
-      <clipPath id="cl"><rect x="80" y="190" width="920" height="745" rx="36"/></clipPath>
-      <g clip-path="url(#cl)">${mao}</g>
-      ${txt}${fotoSVG}
-    </svg>`;
     return new Promise((res, rej) => {
       const img = new Image();
+      img.crossOrigin = "anonymous";
       img.onload = () => {
         const cv = document.createElement("canvas"); cv.width = W; cv.height = Hh;
-        cv.getContext("2d").drawImage(img, 0, 0);
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, Hh);
+        ctx.fillStyle = "#2B1F1B"; ctx.font = "700 50px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText(CFG.nome, W / 2, 92);
+        ctx.fillStyle = "#6F5D55"; ctx.font = "500 24px sans-serif";
+        ctx.fillText("Referência escolhida no app", W / 2, 138);
+        // foto real centralizada com cantos arredondados
+        const rx = 80, ry = 175, rw = 920, rh = 770, rad = 32;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(rx + rad, ry); ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, rad);
+        ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, rad); ctx.arcTo(rx, ry + rh, rx, ry, rad);
+        ctx.arcTo(rx, ry, rx + rw, ry, rad); ctx.closePath(); ctx.clip();
+        const sc = Math.max(rw / img.width, rh / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, rx + (rw - dw) / 2, ry + (rh - dh) / 2, dw, dh);
+        ctx.restore();
+        ctx.textAlign = "left";
+        let y = 1005;
+        linhas.slice(0, 8).forEach(([tipo, l]) => {
+          ctx.fillStyle = tipo === "r" ? "#9B5246" : "#2B1F1B";
+          ctx.font = (tipo === "b" ? "700 32px Georgia, serif" : "500 26px sans-serif");
+          ctx.fillText(l, 90, y);
+          y += tipo === "b" ? 44 : 38;
+        });
         cv.toBlob(b => b ? res(b) : rej(new Error("falha ao gerar imagem")), "image/png");
       };
       img.onerror = rej;
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      img.src = f.src;
     });
   }
 
@@ -2145,7 +2151,6 @@
       <button data-m="inicio">${ic("casa")}Início</button>
       <button data-m="montar">${ic("pincel")}Montar minha unha</button>
       <button data-m="quiz">${ic("luz")}Me ajuda a escolher</button>
-      <button data-m="foto">${ic("camera")}Usar foto da minha mão</button>
       ${agendaLigada() ? `<button data-m="agendar">${ic("cal")}Agendar horário</button>` : ""}
       ${zap ? `<a href="${zap}" target="_blank" rel="noopener">${ic("zap")}Falar no WhatsApp</a>` : ""}
       ${agendaLigada() ? `<button data-m="meus">${ic("lista")}Meus agendamentos${meusProximos().length ? ` <span class="g-num">${meusProximos().length}</span>` : ""}</button>` : ""}
