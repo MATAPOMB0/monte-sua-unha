@@ -44,7 +44,19 @@ Este app é o **Produto Estrela (R\$ 97,00 — Checkout Kiwify `https://pay.kiwi
 
 ---
 
-## 4. Próximos Passos Possíveis neste App
-1. **Publicar versão `v23` em `agenda.thaylagabriela.com.br`** (via Netlify após liberar cota ou migrando CNAME para GitHub Pages / Cloudflare Pages).
-2. **Testar fluxo completo de uma compradora real:** `/criar.html` → criar salão de teste no Supabase → abrir link do salão → testar Provador + reserva Pix 33% → conferir no `/salao.html` (abas Agenda, Clientes CRM e Divulgar & QR).
-3. **Se o usuário quiser evoluir ainda mais o Provador:** adicionar fotos de mãos extras em ângulo editorial ou permitir que cada salão suba fotos do próprio portfólio na seção "Inspirações" direto pelo painel `salao.html`.
+## 4. Próximos Passos Prioritários para o Próximo Agente
+
+### PRIORIDADE #1 — "Monte sua unha" Interativo usando Texturas/Unhas Reais da Galeria (PEDIDO EXATO DO USUÁRIO)
+- **O que o usuário realmente quer:** Ele **GOSTOU** das fotos reais nos cards e na Home (`insp/` e `catalogo/` da `v27` — **MANTER**!), **MAS** ele quer que o palco principal volte a ser o **"Monte sua unha" interativo na mão** (onde a cliente monta formato + comprimento + cor + acabamento + decoração na mão, inclusive dedo por dedo), **PORÉM usando unhas/texturas fotográficas REAIS recortadas da galeria dele (`Unhas_iCloud` / `catalogo/`) ou mapeamento fotográfico real em Canvas/WebGL** em vez de vetor SVG chapado (que no zoom parecia figurinha colada).
+- **IMPORTANTE — Nada foi apagado:** Todo o código antigo da mão calibrada (`maos/*.jpg`, `config.js` com os polígonos `p` dos 5 tons de pele, `maoFotoSVG`, `nailSVG`, `renderMinhaMao`) continua intacto dentro de `app.js` (e a versão `v26` com zoom `viewBox` está no commit `a871d81` do Git).
+- **Caminho técnico recomendado para o próximo agente:**
+  1. Manter os 46 cards de fotos reais (`catalogo/` e `insp/`) na Home e nos botões de opção;
+  2. No palco interativo da mão (`renderMontador`), construir um **compositor fotográfico em Canvas 2D / WebGL** que:
+     - Usa **texturas fotográficas reais de gel** recortadas das fotos macro da Thayla (`Unhas_iCloud`: brilho espelho, olho de gato 9D, cromado/glazed, matte, glitter, francesinha, marmorizada) e aplica **recoloração fotográfica real (HSL/Luminosity/Multiply preserving real studio specular highlights & real gel depth)** + **deformação por perspectiva (mesh warp)** encaixada exatamente na cutícula da mão real, com integração de luz/sombra da pele e zoom nítido;
+     - OU gera/monta camadas fotográficas reais por formato × acabamento (com recoloração fotográfica real em tempo real) + modo "Comparar com foto real da galeria" e "Enviar minha referência".
+
+### PRIORIDADE #2 — Publicar versão final nos domínios (`agenda.thaylagabriela.com.br` e `30dias.thaylagabriela.com.br`)
+- Resolver o `JSONHTTPError: Forbidden` do Netlify (testar se liberou a cota mensal ou apontar os CNAMEs `30dias` e `agenda` no Registro.br para **Cloudflare Pages / GitHub Pages**, 100% grátis e sem limite de deploy).
+
+### PRIORIDADE #3 — Teste E2E de Compradora Real (Multi-Salão Supabase)
+- Testar `/criar.html` → criar salão de teste no Supabase → abrir link do salão → testar Provador + reserva Pix 33% → conferir no `/salao.html` (abas Agenda, Clientes CRM e Divulgar & QR).
