@@ -1,10 +1,12 @@
 // Faz o app abrir rápido e funcionar sem internet.
 // Ao mudar arquivos do app, troque a versão abaixo para as clientes receberem a atualização.
-const VERSAO = "unhas-v22";
+const VERSAO = "unhas-v23";
 const ARQUIVOS = [
   "./", "index.html", "styles.css", "app.js", "agenda.js", "config.js", "manifest.webmanifest",
   "maos/mao-muito-clara.jpg", "maos/mao-clara.jpg", "maos/mao-media.jpg",
   "maos/mao-morena.jpg", "maos/mao-retinta.jpg",
+  "insp/hero_unha.jpg", "insp/01_francesinha.jpg", "insp/02_babyboomer.jpg", "insp/03_vermelho.jpg",
+  "insp/04_nude.jpg", "insp/05_cromado.jpg", "insp/06_preto.jpg", "insp/07_marmorizada.jpg", "insp/08_cateye.jpg",
   "carregar.js", "painel.js", "icones/icone-192.png", "icones/icone-512.png"
 ];
 

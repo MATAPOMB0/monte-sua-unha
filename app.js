@@ -154,32 +154,44 @@
   function sharedDefs() {
     return `
     <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="streak" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff" stop-opacity=".9"/>
-      <stop offset=".65" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <linearGradient id="ringSpec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff" stop-opacity=".95"/>
+      <stop offset=".48" stop-color="#fff" stop-opacity=".82"/><stop offset=".85" stop-color="#fff" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".05"/>
-      <stop offset=".45" stop-color="#000" stop-opacity=".28"/><stop offset=".62" stop-color="#fff" stop-opacity=".65"/>
-      <stop offset=".82" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/>
+    <linearGradient id="softSheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <radialGradient id="pearl" cx=".3" cy=".25" r=".9">
-      <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffd9ea" stop-opacity=".25"/>
-      <stop offset=".75" stop-color="#d6e8ff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2=".15">
+      <stop offset="0" stop-color="#2a1618" stop-opacity=".22"/><stop offset=".18" stop-color="#fff6f2" stop-opacity=".55"/>
+      <stop offset=".42" stop-color="#fff" stop-opacity=".18"/><stop offset=".68" stop-color="#ffe7dc" stop-opacity=".62"/>
+      <stop offset=".88" stop-color="#3a1c1e" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".38"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".36" cy=".30" r=".78">
+      <stop offset="0" stop-color="#fff" stop-opacity=".68"/><stop offset=".42" stop-color="#ffe8ef" stop-opacity=".28"/>
+      <stop offset=".75" stop-color="#e2eeff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="holo" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff9ad5" stop-opacity=".5"/><stop offset=".25" stop-color="#9ad8ff" stop-opacity=".45"/>
-      <stop offset=".5" stop-color="#b5ffcf" stop-opacity=".45"/><stop offset=".75" stop-color="#fff29a" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#d0a8ff" stop-opacity=".5"/>
+      <stop offset="0" stop-color="#ff9ad5" stop-opacity=".36"/><stop offset=".28" stop-color="#9ad8ff" stop-opacity=".34"/>
+      <stop offset=".52" stop-color="#b5ffcf" stop-opacity=".32"/><stop offset=".76" stop-color="#fff29a" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#d0a8ff" stop-opacity=".38"/>
     </linearGradient>
     <linearGradient id="volume" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".22" stop-color="#000" stop-opacity="0"/>
-      <stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/>
+      <stop offset="0" stop-color="#180806" stop-opacity=".40"/><stop offset=".09" stop-color="#240c08" stop-opacity=".16"/>
+      <stop offset=".24" stop-color="#000" stop-opacity="0"/><stop offset=".48" stop-color="#fff" stop-opacity=".09"/>
+      <stop offset=".76" stop-color="#000" stop-opacity="0"/><stop offset=".91" stop-color="#240c08" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#180806" stop-opacity=".42"/>
     </linearGradient>
-    <radialGradient id="apex" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <radialGradient id="matteVelvet" cx=".46" cy=".38" r=".68">
+      <stop offset="0" stop-color="#fff" stop-opacity=".11"/><stop offset=".55" stop-color="#fff" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#0d0605" stop-opacity=".16"/>
+    </radialGradient>
+    <radialGradient id="apex" cx=".48" cy=".46" r=".52">
+      <stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".65" stop-color="#fff" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="gem" cx=".35" cy=".35" r=".7">
       <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e8eef7"/><stop offset="1" stop-color="#93a5c0"/>
@@ -192,19 +204,22 @@
     const P = (...v) => v.map(f2).join(" ");
     switch (shape) {
       case "quadrado": case "squoval": {
-        const k = w * (shape === "quadrado" ? 0.07 : 0.26);
-        d += `L ${P(h, -L + k)} Q ${P(h, -L, h - k, -L)} L ${P(-h + k, -L)} Q ${P(-h, -L, -h, -L + k)}`; break;
+        const k = w * (shape === "quadrado" ? 0.08 : 0.26), ht = h * 0.96;
+        d += `L ${P(ht, -L + k)} Q ${P(ht, -L, ht - k, -L)} L ${P(-ht + k, -L)} Q ${P(-ht, -L, -ht, -L + k)}`; break;
       }
-      case "redondo": d += `L ${P(h, -L + h)} A ${P(h, h)} 0 0 0 ${P(-h, -L + h)}`; break;
-      case "oval": d += `L ${P(h, -L * 0.5)} C ${P(h, -L * 0.88, w * 0.3, -L, 0, -L)} C ${P(-w * 0.3, -L, -h, -L * 0.88, -h, -L * 0.5)}`; break;
-      case "stiletto": d += `L ${P(h, -L * 0.32)} C ${P(h * 0.98, -L * 0.62, w * 0.04, -L * 0.97, 0, -L)} C ${P(-w * 0.04, -L * 0.97, -h * 0.98, -L * 0.62, -h, -L * 0.32)}`; break;
+      case "redondo": d += `L ${P(h * 0.98, -L + h)} A ${P(h * 0.98, h)} 0 0 0 ${P(-h * 0.98, -L + h)}`; break;
+      case "oval": d += `L ${P(h * 0.97, -L * 0.46)} C ${P(h * 0.95, -L * 0.85, w * 0.30, -L, 0, -L)} C ${P(-w * 0.30, -L, -h * 0.95, -L * 0.85, -h * 0.97, -L * 0.46)}`; break;
+      case "stiletto": {
+        const tip = w * 0.055;
+        d += `L ${P(h, -L * 0.38)} C ${P(h, -L * 0.64, w * 0.16, -L * 0.93, tip, -L * 0.985)} Q ${P(0, -L, -tip, -L * 0.985)} C ${P(-w * 0.16, -L * 0.93, -h, -L * 0.64, -h, -L * 0.38)}`; break;
+      }
       case "bailarina": {
-        const t = w * 0.2, k = w * 0.06;
-        d += `L ${P(h, -L * 0.42)} L ${P(t + k * 0.5, -L + k)} Q ${P(t, -L, t - k, -L)} L ${P(-t + k, -L)} Q ${P(-t, -L, -t - k * 0.5, -L + k)} L ${P(-h, -L * 0.42)}`; break;
+        const t = w * 0.25, k = w * 0.075;
+        d += `L ${P(h, -L * 0.40)} L ${P(t + k * 0.4, -L + k)} Q ${P(t, -L, t - k, -L)} L ${P(-t + k, -L)} Q ${P(-t, -L, -t - k * 0.4, -L + k)} L ${P(-h, -L * 0.40)}`; break;
       }
-      case "batom": d += `L ${P(h, -L * 0.72)} L ${P(-h + w * 0.08, -L + w * 0.02)} Q ${P(-h, -L, -h, -L + w * 0.12)}`; break;
+      case "batom": d += `L ${P(h, -L * 0.72)} L ${P(-h + w * 0.08, -L + w * 0.03)} Q ${P(-h, -L, -h, -L + w * 0.12)}`; break;
       default: // amendoado
-        d += `L ${P(h, -L * 0.45)} C ${P(h, -L * 0.78, w * 0.14, -L, 0, -L)} C ${P(-w * 0.14, -L, -h, -L * 0.78, -h, -L * 0.45)}`;
+        d += `L ${P(h, -L * 0.42)} C ${P(h, -L * 0.75, w * 0.19, -L, 0, -L)} C ${P(-w * 0.19, -L, -h, -L * 0.75, -h, -L * 0.42)}`;
     }
     return d + " Z";
   }
@@ -231,30 +246,36 @@
       const yCorte = plate.top + w * 0.15;
       defs = `<clipPath id="${pid}up"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + yCorte)}"/></clipPath>
         <clipPath id="${pid}up2"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + plate.top)}"/></clipPath>
-        <filter id="${pid}mf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${f2(Math.max(0.35, w * 0.011))}"/></filter>
+        <filter id="${pid}mf" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="${f2(Math.max(0.55, w * 0.015))}"/></filter>
         <mask id="${pid}c" maskUnits="userSpaceOnUse" x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 2 * w + 20)}">
           <g ${LEVE ? "" : `filter="url(#${pid}mf)"`}><path d="${plate.d}" fill="#fff"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
       recorte = `mask="url(#${pid}c)"`;
-      contorno = `<path d="${path}" fill="none" stroke="rgba(60,30,30,.12)" stroke-width="${f2(Math.max(0.5, w * 0.012))}" clip-path="url(#${pid}up2)"/>`;
+      contorno = `<path d="${path}" fill="none" stroke="rgba(43,24,18,.11)" stroke-width="${f2(Math.max(0.45, w * 0.01))}" clip-path="url(#${pid}up2)"/>`;
     } else {
       defs = `<clipPath id="${pid}c"><path d="${path}"/></clipPath>`;
       recorte = `clip-path="url(#${pid}c)"`;
-      contorno = `<path d="${path}" fill="none" stroke="rgba(60,30,30,.14)" stroke-width="${f2(Math.max(0.5, w * 0.012))}"/>`;
+      contorno = `<path d="${path}" fill="none" stroke="rgba(43,24,18,.13)" stroke-width="${f2(Math.max(0.45, w * 0.01))}"/>`;
     }
     let b = "";
     const full = fill => `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${fill}"/>`;
 
-    // base
+    // base com profundidade natural (mais encorpada na cutícula, luminosa no ápice)
     let base = n.cor;
-    if (n.acabamento === "cromado") base = mix(n.cor, "#ffffff", 0.12);
-    if (n.acabamento === "olho_de_gato") base = mix(n.cor, "#000000", 0.35);
-    if (n.design === "encapsulada") base = mix(n.cor, "#ffffff", 0.25);
+    if (n.acabamento === "cromado") base = mix(n.cor, "#fff6f2", 0.14);
+    if (n.acabamento === "olho_de_gato") base = mix(n.cor, "#0a0305", 0.44);
+    if (n.design === "encapsulada") base = mix(n.cor, "#ffffff", 0.22);
     if (n.design === "baby_boomer" || n.design === "ombre") {
       const bb = n.design === "baby_boomer";
-      defs += `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.3)}" x2="0" y2="${f2(-L)}">
-        <stop offset="${bb ? 0.3 : 0.1}" stop-color="${base}"/><stop offset="${bb ? 0.88 : 0.9}" stop-color="${n.cor2}"/></linearGradient>`;
+      defs += `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.34)}" x2="0" y2="${f2(-L)}">
+        <stop offset="0" stop-color="${mix(base, "#240e0a", 0.12)}"/><stop offset="${bb ? 0.32 : 0.15}" stop-color="${base}"/><stop offset="${bb ? 0.86 : 0.9}" stop-color="${n.cor2}"/></linearGradient>`;
       b += full(`url(#${pid}g)`);
-    } else b += full(base);
+    } else {
+      const clara = luzClara(n);
+      defs += `<linearGradient id="${pid}bs" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.4)}" x2="0" y2="${f2(-L)}">
+        <stop offset="0" stop-color="${mix(base, "#1e0b08", clara ? 0.13 : 0.22)}"/><stop offset=".35" stop-color="${base}"/>
+        <stop offset=".85" stop-color="${mix(base, "#ffffff", clara ? 0.07 : 0.03)}"/><stop offset="1" stop-color="${mix(base, "#1e0b08", 0.08)}"/></linearGradient>`;
+      b += full(`url(#${pid}bs)`);
+    }
 
     // decoração
     const c2 = n.cor2;
@@ -309,18 +330,28 @@
         break;
     }
 
-    // acabamento
+    // acabamento (shader realista por tipo de top coat / efeito)
     switch (n.acabamento) {
-      case "matte": b += full("rgba(255,255,255,.10)"); break;
-      case "cromado": b += full("url(#chrome)"); break;
+      case "matte":
+        b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#matteVelvet)"/>`;
+        break;
+      case "cromado":
+        b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#chrome)" opacity=".88"/>`;
+        b += `<ellipse cx="${f2(-w * 0.06)}" cy="${f2(-L * 0.45)}" rx="${f2(w * 0.46)}" ry="${f2(L * 0.46)}" fill="url(#pearl)" opacity=".75"/>`;
+        break;
       case "perolado": b += full("url(#pearl)"); break;
       case "holografico": b += full("url(#holo)"); break;
-      case "olho_de_gato":
-        defs += `<linearGradient id="${pid}cat" x1="0" y1=".15" x2="1" y2=".85">
-          <stop offset=".3" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity="0"/>
-          <stop offset=".5" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity=".9"/>
-          <stop offset=".7" stop-color="${mix(n.cor, "#fff", .6)}" stop-opacity="0"/></linearGradient>`;
-        b += full(`url(#${pid}cat)`); break;
+      case "olho_de_gato": {
+        const glow = mix(n.cor, "#ffe9dd", 0.62);
+        const halo = mix(n.cor, "#ffffff", 0.82);
+        defs += `<radialGradient id="${pid}cat" cx=".56" cy=".42" r=".58" fx=".52" fy=".36">
+          <stop offset="0" stop-color="${halo}" stop-opacity=".86"/><stop offset=".32" stop-color="${glow}" stop-opacity=".55"/>
+          <stop offset=".68" stop-color="${n.cor}" stop-opacity=".22"/><stop offset="1" stop-color="#080204" stop-opacity=".35"/></radialGradient>
+          <filter id="${pid}cb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f2(w * 0.07)}"/></filter>`;
+        b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#${pid}cat)"/>`;
+        b += `<ellipse cx="${f2(w * 0.05)}" cy="${f2(-L * 0.46)}" rx="${f2(w * 0.16)}" ry="${f2(L * 0.34)}" fill="${halo}" opacity=".52" transform="rotate(-18 ${f2(w * 0.05)} ${f2(-L * 0.46)})" ${LEVE ? "" : `filter="url(#${pid}cb)"`}/>`;
+        break;
+      }
       case "glitter": {
         const cols = ["#ffffff", mix(n.cor, "#ffffff", 0.55), "#e9d18a", "#c8c8d0"];
         const qtd = Math.round((w * L) / 9);
@@ -329,21 +360,33 @@
         break;
       }
     }
-    // efeito 3D: curvatura lateral (C-curve) + ápice + reflexo que acompanha a luz
-    b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#volume)" opacity="${n.acabamento === "matte" ? 0.6 : 1}"/>`;
-    b += `<ellipse cx="0" cy="${f2(-bed * 0.62)}" rx="${f2(w * 0.42)}" ry="${f2(bed * 0.55)}" fill="url(#apex)"/>`;
-    defs += `<linearGradient id="${pid}cut" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.42)}" x2="0" y2="${f2(-w * 0.2)}">
-      <stop offset="0" stop-color="#3a1f14" stop-opacity="${plate ? 0.16 : 0.28}"/><stop offset="1" stop-color="#3a1f14" stop-opacity="0"/></linearGradient>`;
-    b += `<rect x="${f2(-w)}" y="${f2(-w * 0.2)}" width="${f2(w * 2)}" height="${f2(w * 0.7)}" fill="url(#${pid}cut)"/>`;
-    if (n.acabamento !== "matte")
+    // efeito 3D fotorrealista: curvatura C-curve + brilho ambiente lateral + sombra orgânica da cutícula + reflexo ring-light
+    b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#volume)" opacity="${n.acabamento === "matte" ? 0.72 : 0.96}"/>`;
+    b += `<ellipse cx="0" cy="${f2(-bed * 0.58)}" rx="${f2(w * 0.44)}" ry="${f2(bed * 0.58)}" fill="url(#apex)" opacity="${n.acabamento === "matte" ? 0.35 : 0.85}"/>`;
+    // sombra suave de encaixe na bolsa da cutícula (ambient occlusion)
+    defs += `<linearGradient id="${pid}cut" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.44)}" x2="0" y2="${f2(-w * 0.28)}">
+      <stop offset="0" stop-color="#260f08" stop-opacity="${plate ? 0.34 : 0.42}"/><stop offset=".45" stop-color="#260f08" stop-opacity="${plate ? 0.12 : 0.18}"/>
+      <stop offset="1" stop-color="#260f08" stop-opacity="0"/></linearGradient>`;
+    b += `<rect x="${f2(-w)}" y="${f2(-w * 0.28)}" width="${f2(w * 2)}" height="${f2(w * 0.78)}" fill="url(#${pid}cut)"/>`;
+    // reflexo curvo de ring-light / top coat espelhado (sem retângulos artificiais!)
+    if (n.acabamento !== "matte") {
+      const spOp = (n.acabamento === "cromado" || n.acabamento === "olho_de_gato") ? 0.96 : 0.88;
+      // crescente curvo acompanhando o ápice esquerdo da lâmina
+      const c1 = `M ${f2(-w * 0.17)} ${f2(-L * 0.86)} Q ${f2(-w * 0.31)} ${f2(-L * 0.44)} ${f2(-w * 0.18)} ${f2(-L * 0.08)} Q ${f2(-w * 0.24)} ${f2(-L * 0.44)} ${f2(-w * 0.11)} ${f2(-L * 0.84)} Z`;
+      // faixa suave difusa de softbox ao lado do reflexo principal
+      const c2 = `M ${f2(-w * 0.12)} ${f2(-L * 0.90)} Q ${f2(-w * 0.36)} ${f2(-L * 0.46)} ${f2(-w * 0.22)} ${f2(-L * 0.04)} Q ${f2(-w * 0.02)} ${f2(-L * 0.45)} ${f2(w * 0.04)} ${f2(-L * 0.88)} Z`;
+      // micro-brilho secundário (ponto de luz no ombro direito)
+      const c3 = `M ${f2(w * 0.16)} ${f2(-L * 0.82)} Q ${f2(w * 0.26)} ${f2(-L * 0.66)} ${f2(w * 0.20)} ${f2(-L * 0.48)} Q ${f2(w * 0.20)} ${f2(-L * 0.66)} ${f2(w * 0.13)} ${f2(-L * 0.80)} Z`;
       (LUZ_FORA || { push: t => (b += t) }).push(`<g class="luz" data-w="${f2(w)}">`
-        + `<rect x="${f2(-w * 0.36)}" y="${f2(-L * 0.95)}" width="${f2(w * 0.26)}" height="${f2(L * 0.9)}" rx="${f2(w * 0.13)}" fill="url(#streak)" opacity=".22"/>`
-        + `<rect x="${f2(-w * 0.25)}" y="${f2(-L * 0.9)}" width="${f2(w * 0.075)}" height="${f2(L * 0.78)}" rx="${f2(w * 0.04)}" fill="url(#streak)" opacity=".85"/>`
-        + `<ellipse cx="${f2(w * 0.2)}" cy="${f2(-L * 0.82)}" rx="${f2(w * 0.04)}" ry="${f2(w * 0.08)}" fill="#fff" opacity=".4"/></g>`);
-    // espessura da ponta (borda clara do alongamento)
+        + `<path d="${c2}" fill="url(#softSheen)" opacity=".55"/>`
+        + `<path d="${c1}" fill="url(#ringSpec)" opacity="${spOp}"/>`
+        + `<path d="${c3}" fill="url(#ringSpec)" opacity=".46"/></g>`);
+    }
+    // brilho sutil na borda livre (espessura do top coat sem contornar demais cores escuras)
     defs += `<linearGradient id="${pid}edge" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(-bed)}" x2="0" y2="${f2(-L)}">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>`;
-    b += `<path d="${path}" fill="none" stroke="url(#${pid}edge)" stroke-width="${f2(w * 0.07)}"/>`;
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".65" stop-color="#fff" stop-opacity="${n.acabamento === "matte" ? 0.08 : 0.22}"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="${n.acabamento === "matte" ? 0.12 : 0.36}"/></linearGradient>`;
+    b += `<path d="${path}" fill="none" stroke="url(#${pid}edge)" stroke-width="${f2(w * 0.038)}"/>`;
 
     // pedrarias perto da cutícula
     let gems = "";
@@ -403,9 +446,9 @@
     const pid = opt.pid || "p", m = opt.mao || maoAtual(s);
     const comp = byId(COMPRIMENTOS, s.comprimento) || COMPRIMENTOS[1];
     const href = opt.embed ? (FOTO_DATA[m.foto] || m.foto) : m.foto;
-    const sd = f2(m.unhas[2].w * 0.05);
-    let defs = `<filter id="${pid}sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${sd}"/></filter>
-      <filter id="${pid}sf" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${f2(sd * 0.35)}"/></filter>`;
+    const sd = f2(m.unhas[2].w * 0.075);
+    let defs = `<filter id="${pid}sh" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="${sd}"/></filter>
+      <filter id="${pid}sf" x="-25%" y="-50%" width="150%" height="200%"><feGaussianBlur stdDeviation="${f2(sd * 0.32)}"/></filter>`;
     let body = `<image href="${href}" x="0" y="0" width="${m.largura}" height="${m.altura}"/>`;
     let luzes = "";
     LEVE = !!opt.leve;
@@ -423,10 +466,10 @@
       defs += nail.defs;
       const sel = opt.interativo && s.sel.includes(i) && s.sel.length < 5;
       body += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})" class="dedo" data-i="${i}">
-        ${opt.leve ? "" : `<path d="${nail.path}" fill="#000" opacity=".35" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.03)} ${f2(w * 0.05)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
+        ${opt.leve ? "" : `<path d="${nail.path}" fill="#24110b" opacity=".24" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.07)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
         ${nail.body}
-        ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.13 : 0.12}"/></g>`}
-        ${plate ? "" : `<path d="M ${f2(-w * 0.52)} ${f2(-w * 0.02)} C ${f2(-w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(w * 0.44)} ${f2(w * 0.52)} ${f2(-w * 0.02)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * 0.035)}" stroke-linecap="round" opacity=".55" filter="url(#${pid}sf)"/>`}
+        ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.17 : 0.10}"/></g>`}
+        ${opt.leve ? "" : `<path d="M ${f2(-w * 0.48)} ${f2(w * 0.01)} C ${f2(-w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.48)} ${f2(w * 0.01)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * (plate ? 0.032 : 0.04))}" stroke-linecap="round" opacity="${plate ? ".45" : ".60"}" filter="url(#${pid}sf)"/>`}
         ${sel ? `<path d="${nail.path}" fill="none" stroke="#fff" stroke-width="${f2(w * 0.05)}" stroke-dasharray="${f2(w * 0.12)} ${f2(w * 0.07)}" transform="scale(1.12)"/>` : ""}
       </g>`;
     });
@@ -524,22 +567,22 @@
   const todas = o => [0, 1, 2, 3, 4].map(() => unha(o));
   const comDestaque = (o, d, dedos = [3]) => [0, 1, 2, 3, 4].map(i => unha(dedos.includes(i) ? Object.assign({}, o, d) : o));
   const INSP = [
-    { nome: "Francesinha clássica", sub: "Fibra · amendoado", tecnica: "fibra", formato: "amendoado", comprimento: "medio",
+    { nome: "Francesinha clássica", sub: "Fibra · amendoado", foto: "insp/01_francesinha.jpg", tecnica: "fibra", formato: "amendoado", comprimento: "medio",
       unhas: todas({ cor: "#f3d6cf", design: "francesinha", cor2: "#ffffff" }) },
-    { nome: "Baby boomer", sub: "Fibra · quadrado arred.", tecnica: "fibra", formato: "squoval", comprimento: "medio",
+    { nome: "Baby boomer", sub: "Fibra · quadrado arred.", foto: "insp/02_babyboomer.jpg", tecnica: "fibra", formato: "squoval", comprimento: "medio",
       unhas: todas({ cor: "#f1cfc4", design: "baby_boomer", cor2: "#fffaf6" }) },
-    { nome: "Vermelho clássico", sub: "Esmalte em gel · oval", tecnica: "esmalte_gel", formato: "oval", comprimento: "curto",
-      unhas: todas({ cor: "#b3141f" }) },
-    { nome: "Nude com destaque", sub: "Gel · bailarina", tecnica: "gel_molde", formato: "bailarina", comprimento: "longo",
-      unhas: comDestaque({ cor: "#e7b9a8" }, { acabamento: "glitter", pedrarias: true }) },
-    { nome: "Cromado rosé", sub: "Polygel · amendoado", tecnica: "polygel", formato: "amendoado", comprimento: "longo",
+    { nome: "Vermelho clássico", sub: "Esmalte em gel · amendoado", foto: "insp/03_vermelho.jpg", tecnica: "esmalte_gel", formato: "amendoado", comprimento: "medio",
+      unhas: todas({ cor: "#c8181f" }) },
+    { nome: "Nude seda elegante", sub: "Gel · amendoado", foto: "insp/04_nude.jpg", tecnica: "gel_molde", formato: "amendoado", comprimento: "medio",
+      unhas: todas({ cor: "#e2b29d" }) },
+    { nome: "Glazed rosé perolado", sub: "Banho de gel · curto", foto: "insp/05_cromado.jpg", tecnica: "banho_gel", formato: "squoval", comprimento: "curto",
       unhas: todas({ cor: "#e6a1a8", acabamento: "cromado" }) },
-    { nome: "Preto fosco", sub: "Acrílico · stiletto", tecnica: "acrilico", formato: "stiletto", comprimento: "extra",
-      unhas: comDestaque({ cor: "#1d1a1c", acabamento: "matte" }, { design: "linhas", cor2: "#c9a24a" }) },
-    { nome: "Florzinha delicada", sub: "Banho de gel · redondo", tecnica: "banho_gel", formato: "redondo", comprimento: "curto",
-      unhas: comDestaque({ cor: "#f7e3e3" }, { design: "floral", cor2: "#e58aa5" }, [1, 3]) },
-    { nome: "Olho de gato vinho", sub: "Gel · amendoado", tecnica: "gel_molde", formato: "amendoado", comprimento: "longo",
-      unhas: todas({ cor: "#5a0f24", acabamento: "olho_de_gato" }) }
+    { nome: "Preto espelhado", sub: "Gel · amendoado", foto: "insp/06_preto.jpg", tecnica: "gel_molde", formato: "amendoado", comprimento: "medio",
+      unhas: todas({ cor: "#191618", acabamento: "brilho" }) },
+    { nome: "Marmorizada caramelo", sub: "Gel · oval", foto: "insp/07_marmorizada.jpg", tecnica: "gel_molde", formato: "oval", comprimento: "medio",
+      unhas: comDestaque({ cor: "#f3d6cf", design: "francesinha", cor2: "#ffffff" }, { design: "marmore", cor2: "#9e5c3b" }, [3]) },
+    { nome: "Olho de gato bronze", sub: "Gel · amendoado", foto: "insp/08_cateye.jpg", tecnica: "gel_molde", formato: "amendoado", comprimento: "medio",
+      unhas: todas({ cor: "#6d3b2f", acabamento: "olho_de_gato" }) }
   ];
   INSP.forEach(p => {
     const t = tecOk(p.tecnica);
@@ -699,7 +742,9 @@
           </ul>
         </div>
         <div class="h-foto">
-          <div class="h-arco">${maoSVG(Object.assign({ pele: st.pele }, INSP[3]), { pid: "hero", bg: "#efe2dc", leve: true })}</div>
+          <div class="h-arco" data-go="montador" role="button" tabindex="0" aria-label="Abrir provador de unhas">
+            <img class="h-arco-foto" src="insp/hero_unha.jpg" alt="Acabamento real em gel feito em mesa">
+          </div>
           <div class="h-flut h-f1"><span class="h-bolinhas">${amostra.map(c => `<i style="background:${c}"></i>`).join("")}</span><small>Mais de 30 cores</small></div>
           <div class="h-flut h-f2"><b>${TECNICAS.map(t => CURTO[t.id] || t.nome).join(" · ")}</b><small>feito por ${CFG.nome}</small></div>
         </div>
@@ -717,7 +762,7 @@
       <section class="h-bloco">
         <div class="h-cab"><span class="h-num">02</span><h2>Comece por uma inspiração</h2><span class="h-dica">deslize →</span></div>
         <div class="grid-insp">
-          ${INSP.map((p, i) => `<button class="insp" data-insp="${i}">${maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i, leve: true })}<b>${p.nome}</b><small>${CURTO[tecOk(p.tecnica)] || ""} · ${byId(FORMATOS, p.formato).nome}</small></button>`).join("")}
+          ${INSP.map((p, i) => `<button class="insp" data-insp="${i}"><div class="insp-midia">${p.foto ? `<img class="insp-foto" src="${p.foto}" alt="${esc(p.nome)}">` : maoSVG(Object.assign({ pele: st.pele }, p), { pid: "in" + i })}<span class="insp-tag">Provar na mão →</span></div><b>${p.nome}</b><small>${CURTO[tecOk(p.tecnica)] || ""} · ${byId(FORMATOS, p.formato).nome}</small></button>`).join("")}
         </div>
       </section>
 
@@ -1092,7 +1137,7 @@
     $$("#previa .luz").forEach(g => g.setAttribute("transform", `translate(${f2(lx * g.dataset.w * 0.18)} 0)`));
     const t = `translate(${f2(lx * 0.35)} 0)`;
     $$("#shared-defs #chrome, #shared-defs #holo").forEach(gr => gr.setAttribute("gradientTransform", t));
-    $$('#previa linearGradient[id$="cat"]').forEach(gr => gr.setAttribute("gradientTransform", `translate(${f2(lx * 0.3)} 0)`));
+    $$('#previa linearGradient[id$="cat"], #previa radialGradient[id$="cat"]').forEach(gr => gr.setAttribute("gradientTransform", `translate(${f2(lx * 0.22)} 0)`));
   }
   function moverLuz(v) {
     alvo = Math.max(-1, Math.min(1, v));
