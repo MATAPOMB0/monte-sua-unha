@@ -35,11 +35,13 @@
       pararAuto();
       if (typeof mostrarAbas === "function") mostrarAbas(false);
       app.innerHTML = `<div class="painel entrar">
-        <h2>Entrar</h2><p class="sub">Digite a senha do salão.${A.modoTeste() ? " (modo teste: 1234)" : ""}</p>
-        <label class="campo"><span>Senha</span><input id="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
-        ${erro ? `<p class="sub" style="color:#b33">${esc(erro)}</p>` : ""}
-        <button class="btn full" id="entrar">Entrar</button></div>`;
+        <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rose-d);margin-bottom:6px;">Acesso Restrito do Estúdio</div>
+        <h2>Entrar no Painel</h2><p class="sub">Digite a senha do salão <b>${esc(CFG.nome)}</b>.${A.modoTeste() ? " (modo teste: 1234)" : ""}</p>
+        <label class="campo"><span>Senha do painel</span><div class="pin-wrap"><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" style="padding-right:76px;"><button type="button" class="pin-olho" id="pinOlho">Ver</button></div></label>
+        ${erro ? `<p class="sub" style="color:#b33;font-weight:600;">${esc(erro)}</p>` : ""}
+        <button class="btn full" id="entrar">Acessar Painel Ao Vivo</button></div>`;
       const go = () => { pin = $("#pin").value.trim(); carregar(); };
+      $("#pinOlho").onclick = () => { const p = $("#pin"); const show = p.type === "password"; p.type = show ? "text" : "password"; $("#pinOlho").textContent = show ? "Ocultar" : "Ver"; };
       $("#entrar").onclick = go; $("#pin").onkeydown = e => { if (e.key === "Enter") go(); }; $("#pin").focus();
     }
 
@@ -69,6 +71,8 @@
         iniciarAuto();
         if (aba === "ajustes") telaAjustes();
         else if (aba === "aovivo") desenharAoVivo();
+        else if (aba === "clientes") desenharClientes();
+        else if (aba === "divulgar") desenharDivulgar();
         else desenhar();
       }
       catch (e) {
@@ -244,7 +248,156 @@
         catch (e) { toast(e.message); }
       });
     }
-    function redesenharAtual() { if (aba === "aovivo") desenharAoVivo(); else desenhar(); }
+    function redesenharAtual() {
+      if (aba === "aovivo") desenharAoVivo();
+      else if (aba === "clientes") desenharClientes();
+      else if (aba === "divulgar") desenharDivulgar();
+      else desenhar();
+    }
+
+    // ============================================================
+    //  ABA CLIENTES (CRM AUTOMÁTICO + ALERTA DE MANUTENÇÃO 21-45d)
+    // ============================================================
+    let crmFiltro = "todas", crmBusca = "";
+    function linkPublicoSalao() {
+      const base = location.href.replace(/salao\.html.*$/i, "");
+      return SLUG ? `${base}?salao=${encodeURIComponent(SLUG)}` : base;
+    }
+    function desenharClientes() {
+      const hojeMs = new Date(isoHojeFn() + "T12:00:00").getTime();
+      const map = new Map();
+      lista.filter(r => r.tipo !== "bloqueio" && !cancelada(situacao(r)) && situacao(r) !== "expirado").forEach(r => {
+        const zap = String(r.whatsapp || "").replace(/\D/g, "");
+        const chave = zap.slice(-9) || String(r.nome || "").trim().toLowerCase();
+        if (!chave) return;
+        const cur = map.get(chave) || { nome: r.nome || "Cliente", zap, visitas: 0, total: 0, ultimaData: "", ultimoServ: "" };
+        cur.visitas += 1;
+        cur.total += Number(r.valor || 0);
+        if (!cur.ultimaData || r.data > cur.ultimaData) {
+          cur.ultimaData = r.data;
+          cur.ultimoServ = r.servico || "Atendimento";
+          if (r.nome) cur.nome = r.nome;
+          if (zap) cur.zap = zap;
+        }
+        map.set(chave, cur);
+      });
+      const todas = Array.from(map.values()).map(c => {
+        const diffDias = c.ultimaData ? Math.floor((hojeMs - new Date(c.ultimaData + "T12:00:00").getTime()) / 86400000) : 0;
+        return Object.assign(c, { dias: diffDias, naJanela: diffDias >= 21 && diffDias <= 45 });
+      }).sort((a, b) => (b.naJanela - a.naJanela) || (b.ultimaData || "").localeCompare(a.ultimaData || ""));
+
+      const qtdRet = todas.filter(c => c.naJanela).length;
+      const qtdVip = todas.filter(c => c.visitas >= 2).length;
+      const fatTot = todas.reduce((s, c) => s + c.total, 0);
+
+      const q = crmBusca.trim().toLowerCase();
+      const filtradas = todas.filter(c => {
+        if (crmFiltro === "retorno" && !c.naJanela) return false;
+        if (crmFiltro === "vip" && c.visitas < 2) return false;
+        if (q && !c.nome.toLowerCase().includes(q) && !c.zap.includes(q)) return false;
+        return true;
+      });
+
+      const linkCli = linkPublicoSalao();
+      app.innerHTML = `
+        <div class="live-kpis">
+          <div class="lkpi"><span>Clientes únicas</span><b>${todas.length}</b><small>histórico real</small></div>
+          <div class="lkpi now"><span>Hora de voltar</span><b>${qtdRet}</b><small>21 a 45 dias atrás</small></div>
+          <div class="lkpi ok"><span>Recorrentes</span><b>${qtdVip}</b><small>2+ atendimentos</small></div>
+          <div class="lkpi"><span>Total registrado</span><b>${moedaBR(fatTot)}</b><small>em agendamentos</small></div>
+        </div>
+        <div class="barra-topo">
+          <div class="filtros">
+            <button class="chip ${crmFiltro === "todas" ? "on" : ""}" data-cf="todas">Todas (${todas.length})</button>
+            <button class="chip ${crmFiltro === "retorno" ? "on" : ""}" data-cf="retorno">Hora de voltar (${qtdRet})</button>
+            <button class="chip ${crmFiltro === "vip" ? "on" : ""}" data-cf="vip">Recorrentes (${qtdVip})</button>
+          </div>
+        </div>
+        <input class="crm-busca" id="crmBusca" placeholder="Buscar cliente por nome ou WhatsApp…" value="${esc(crmBusca)}">
+        ${filtradas.length ? filtradas.map(c => {
+          const msg = `Oi, ${c.nome}! Tudo bem? Aqui é do ${CFG.nome}. Vi que já faz ${c.dias > 0 ? c.dias + " dias" : "um tempinho"} do seu último atendimento (${c.ultimoServ}). Quer já garantir seu próximo horário pela minha agenda? ${linkCli}`;
+          const diaTxtC = c.dias === 0 ? "Hoje" : c.dias < 0 ? `Agendada em ${Math.abs(c.dias)}d` : `Há ${c.dias} dias`;
+          return `<div class="cli-card ${c.naJanela ? "retorno" : ""}">
+            <div class="cli-top">
+              <div>
+                <div class="cli-nome">${esc(c.nome)}</div>
+                <div class="cli-meta">${esc(c.ultimoServ)} · Último em ${c.ultimaData ? A.dataBR(c.ultimaData) : "—"} (${diaTxtC})</div>
+              </div>
+              <div class="cli-tags">
+                ${c.naJanela ? `<span class="cli-tag ret">Janela de retorno</span>` : ""}
+                <span class="cli-tag">${c.visitas}x · ${moedaBR(c.total)}</span>
+              </div>
+            </div>
+            ${c.zap ? `<div class="slot-acoes"><a class="btn zap" href="https://wa.me/${esc(c.zap)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Chamar no WhatsApp</a></div>` : ""}
+          </div>`;
+        }).join("") : `<p class="vazio">${todas.length ? "Nenhuma cliente nesse filtro." : "Assim que as primeiras clientes agendarem, a carteira completa aparece automaticamente aqui."}</p>`}
+      `;
+      $$("[data-cf]").forEach(b => b.onclick = () => { crmFiltro = b.dataset.cf; desenharClientes(); });
+      const inp = $("#crmBusca");
+      if (inp) inp.oninput = () => { crmBusca = inp.value; desenharClientes(); const el = $("#crmBusca"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    }
+
+    // ============================================================
+    //  ABA DIVULGAR & QR CODE (BIO, WHATSAPP BUSINESS E PLAQUINHA)
+    // ============================================================
+    function desenharDivulgar() {
+      const linkCli = linkPublicoSalao();
+      const pct = Number(CFG.agenda && CFG.agenda.sinalPercentual || 0);
+      const prazo = Number(CFG.agenda && CFG.agenda.horasCancelamento !== undefined ? CFG.agenda.horasCancelamento : 24);
+      const qr = typeof A.qrSVG === "function" ? A.qrSVG(linkCli) : "";
+      const msgAuto = `Olá! Seja bem-vinda ao ${CFG.nome}.\n\nPara escolher sua cor, ver valores e garantir seu horário em tempo real, acesse minha Agenda Online:\n${linkCli}${pct ? `\n\nA reserva do horário é confirmada com taxa Pix de ${pct}% (abatida do valor total). Cancelamentos gratuitos até ${prazo}h antes.` : ""}`;
+
+      app.innerHTML = `
+        <div class="qr-box">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rose-d);margin-bottom:6px;">Divulgação Profissional do Seu Salão</div>
+          <h2 style="margin-bottom:14px;">Link da Bio &amp; Plaquinha QR da Bancada</h2>
+          <div class="qr-grid">
+            <div class="qr-svg">${qr}</div>
+            <div>
+              <p class="sub" style="margin-bottom:10px;">Coloque esse link na bio do Instagram e imprima a plaquinha com QR Code para deixar na mesa — a cliente escaneia e já marca a próxima manutenção ali mesmo!</p>
+              <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;word-break:break-all;margin-bottom:12px;">${esc(linkCli)}</div>
+              <div class="slot-acoes">
+                <button class="btn" id="dvCopiarLink">Copiar link da bio</button>
+                <button class="btn sec" id="dvImprimir">Imprimir Plaquinha QR</button>
+                <a class="btn zap" href="https://wa.me/?text=${encodeURIComponent(msgAuto)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="qr-box">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rose-d);margin-bottom:6px;">Economize Horas no Atendimento</div>
+          <h3 style="margin-top:0;">Mensagem Pronta para WhatsApp Business</h3>
+          <p class="sub">Copie e cole na "Mensagem de Saudação" do seu WhatsApp Business para toda cliente já agendar sozinha:</p>
+          <div class="msg-pre">${esc(msgAuto)}</div>
+          <button class="btn sec" id="dvCopiarMsg">Copiar mensagem pronta</button>
+        </div>
+      `;
+      $("#dvCopiarLink").onclick = () => { navigator.clipboard.writeText(linkCli); toast("Link da bio copiado!"); };
+      $("#dvCopiarMsg").onclick = () => { navigator.clipboard.writeText(msgAuto); toast("Mensagem copiada!"); };
+      $("#dvImprimir").onclick = () => {
+        const w = window.open("", "_blank", "width=560,height=740");
+        if (!w) return toast("Permita pop-ups para imprimir a plaquinha.");
+        w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Plaquinha ${esc(CFG.nome)}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+          <style>body{margin:0;background:#FBF5EF;font-family:'Plus Jakarta Sans',sans-serif;display:grid;place-items:center;min-height:100vh;color:#2B1F1B;}
+          .placa{width:380px;background:#FFFDFB;border:2px solid #E5C7BC;border-radius:28px;padding:34px 28px;text-align:center;box-shadow:0 20px 50px rgba(43,31,27,.1);}
+          .k{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9B5246;margin-bottom:8px;}
+          h1{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:600;margin:0 0 8px;line-height:1.05;}
+          p{font-size:13px;color:#66524B;margin:0 0 20px;line-height:1.5;}
+          .qr{width:210px;height:210px;margin:0 auto 18px;padding:10px;background:#fff;border:1px solid #EADBD2;border-radius:18px;}
+          .qr svg{width:100%;height:100%;display:block;}
+          .regra{background:#F5E3DC;color:#9B5246;font-size:11.5px;font-weight:700;padding:8px 14px;border-radius:999px;display:inline-block;margin-bottom:12px;}
+          .url{font-size:10.5px;color:#867169;word-break:break-all;}
+          @media print{body{background:#fff;}.placa{box-shadow:none;}}</style></head>
+          <body><div class="placa"><div class="k">Agenda Online Oficial</div><h1>${esc(CFG.nome)}</h1>
+          <p>Aponte a câmera do celular para testar sua cor no Provador de Unhas e garantir seu próximo horário.</p>
+          <div class="qr">${qr}</div>
+          ${pct ? `<div class="regra">Reserva Pix ${pct}% · Horário 100% garantido</div>` : ""}
+          <div class="url">${esc(linkCli)}</div></div>
+          <script>setTimeout(()=>window.print(),350);<\/script></body></html>`);
+        w.document.close();
+      };
+    }
 
     function desenhar() {
       const hoje = new Date(); const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
@@ -375,7 +528,10 @@
       if (nova === "sair") { pararAuto(); sujo = false; pin = ""; sessionStorage.removeItem(PIN_KEY); aba = "aovivo"; mostrarAbas(false); return telaEntrar(); }
       if (nova !== "ajustes") sujo = false;
       aba = nova; mostrarAbas(true); scrollTo(0, 0);
-      if (aba === "ajustes") telaAjustes(); else carregar(false);
+      if (aba === "ajustes") telaAjustes();
+      else if (aba === "clientes") desenharClientes();
+      else if (aba === "divulgar") desenharDivulgar();
+      else carregar(false);
     };
     window.addEventListener("beforeunload", e => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -389,7 +545,7 @@
     const ACABS = [["brilho", "Brilho"], ["matte", "Matte (fosco)"], ["cromado", "Cromado / espelhado"], ["perolado", "Perolado"], ["glitter", "Glitter"], ["olho_de_gato", "Olho de gato"], ["holografico", "Holográfico / aurora"]];
     const DECS = [["francesinha", "Francesinha"], ["baby_boomer", "Baby boomer"], ["ombre", "Degradê (ombré)"], ["meia_lua", "Meia-lua"], ["marmore", "Marmorizada"], ["linhas", "Linhas finas"], ["poa", "Poá (bolinhas)"], ["coracoes", "Coração"], ["floral", "Florzinha"], ["encapsulada", "Encapsulada (foil)"]];
     const SEMANA = [["dom", "Domingo"], ["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"]];
-    const CORES = ["#BD6E7B", "#8D4552", "#B68B55", "#140F0E", "#c97b84", "#8e5ba8", "#2C6E4D"];
+    const CORES = ["#B86B5E", "#9B5246", "#C5A07D", "#2B1F1B", "#BD6E7B", "#8E5BA8", "#2C6E4D"];
     const copia = o => JSON.parse(JSON.stringify(o == null ? null : o));
     const pz = (o, k, d) => (o && o[k] !== undefined ? o[k] : d);
 

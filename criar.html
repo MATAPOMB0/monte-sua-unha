@@ -10,22 +10,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #FCF9F6; --card: #FFFFFF; --sand: #F3EAE2; --line: #EAE0D7;
-      --ink: #2A1E1D; --muted: #766764; --rose: #B96C7B; --rose-d: #8E4454;
-      --rose-l: #FBF0F2; --gold: #C29963; --sage: #2C6E4D; --sage-l: #EBF6F0;
+      --bg: #FFFDFB; --card: #FFFFFF; --sand: #F6E9E2; --line: #EADBD2;
+      --ink: #2B1F1B; --muted: #66524B; --rose: #B86B5E; --rose-d: #9B5246;
+      --rose-l: #F5E3DC; --gold: #C5A07D; --sage: #2C6E4D; --sage-l: #EBF6F0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      background: radial-gradient(circle at 18% 0%, #FDF2F4 0%, #FCF9F6 54%, #F4ECE4 100%);
+      background: linear-gradient(180deg, #F6E9E2 0%, #FBF5EF 45%, #FFFDFB 100%);
       color: var(--ink); line-height: 1.5; min-height: 100vh; padding: 24px 16px 64px;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 640px; margin: 0 auto; }
+    .wrap { max-width: 660px; margin: 0 auto; }
     .card {
-      background: var(--card); border: 1px solid #EBD7DB; border-radius: 28px;
-      padding: 34px 28px; box-shadow: 0 24px 60px rgba(95, 58, 62, 0.09);
+      background: var(--card); border: 1px solid #EBDAD0; border-radius: 28px;
+      padding: 34px 28px; box-shadow: 0 24px 60px rgba(43, 31, 27, 0.08);
     }
+    .fg select {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 13px;
+      padding: 12px 14px; font: inherit; font-size: 14px; color: var(--ink); font-weight: 600;
+    }
+    .fg select:focus { outline: none; border-color: var(--rose); background: #FFF; }
+    .antifalta-box {
+      background: linear-gradient(135deg, #FBF5EF 0%, #F5E3DC 100%);
+      border: 1px solid #E5C7BC; border-radius: 18px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    .antifalta-box p { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .qr-ok { width: 170px; height: 170px; margin: 14px auto; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .qr-ok svg { width: 100%; height: 100%; display: block; }
     @media (max-width: 600px) { .card { padding: 24px 18px; border-radius: 22px; } }
     .kicker {
       display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
@@ -119,10 +131,33 @@
           </div>
         </div>
 
-        <div class="sec-title">2. Reserva Pix &amp; Acesso ao Painel</div>
+        <div class="sec-title">2. Proteção Anti-Falta (Reserva Pix &amp; Regra de Cancelamento)</div>
+        <div class="antifalta-box">
+          <p><strong>99% menos faltas:</strong> a cliente paga uma taxa no Pix para travar o horário (abatida do total). Se faltar sem avisar ou cancelar depois do prazo, a taxa fica retida pelo salão.</p>
+          <div class="row2">
+            <div class="fg" style="margin-bottom:0;">
+              <label>Taxa de Reserva Pix</label>
+              <select id="fSinalPct">
+                <option value="33" selected>33% (Recomendado · zera faltas)</option>
+                <option value="25">25% do valor</option>
+                <option value="50">50% do valor</option>
+                <option value="0">0% (Sem taxa antecipada)</option>
+              </select>
+            </div>
+            <div class="fg" style="margin-bottom:0;">
+              <label>Prazo grátis para desmarcar</label>
+              <select id="fPrazo">
+                <option value="24" selected>24 horas antes (Recomendado)</option>
+                <option value="12">12 horas antes</option>
+                <option value="6">6 horas antes</option>
+                <option value="48">48 horas antes</option>
+              </select>
+            </div>
+          </div>
+        </div>
         <div class="row2">
           <div class="fg">
-            <label>Sua Chave Pix (para reserva antecipada)</label>
+            <label>Sua Chave Pix (para receber a reserva)</label>
             <input id="fPix" placeholder="Celular, CPF ou e-mail">
             <small>Pode mudar depois nos Ajustes do painel.</small>
           </div>
@@ -131,6 +166,14 @@
             <input id="fPin" type="password" placeholder="Mínimo 4 dígitos" minlength="4" required>
             <small>Só você entra no seu painel com essa senha.</small>
           </div>
+        </div>
+        <div class="fg">
+          <label>Dias de atendimento padrão (editável depois nos Ajustes)</label>
+          <select id="fDias">
+            <option value="seg-sab" selected>Segunda a Sábado (09h–19h / Sáb até 16h)</option>
+            <option value="ter-sab">Terça a Sábado (09h–19h / Sáb até 17h)</option>
+            <option value="seg-sex">Segunda a Sexta (09h–19h)</option>
+          </select>
         </div>
 
         <div class="sec-title">3. Serviços que você oferece (pode ajustar tudo depois)</div>
@@ -163,7 +206,8 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <script src="config.js?v=22"></script>
+  <script src="agenda.js?v=22"></script>
   <script>
     const MS = window.MULTI_SALAO || {};
     const temSupa = !!(MS.supabaseUrl && MS.supabaseAnonKey);
@@ -209,17 +253,22 @@
       if (document.getElementById("sFibra").checked) tecnicas.fibra = { preco: Number(document.getElementById("pFibra").value) || 180, tempo: 150 };
       if (!Object.keys(tecnicas).length) return mostraErro("Selecione pelo menos 1 serviço.");
 
+      const sinalPct = Number(document.getElementById("fSinalPct").value);
+      const prazoHoras = Number(document.getElementById("fPrazo").value);
+      const diasModo = document.getElementById("fDias").value;
+      const horariosPreset = diasModo === "ter-sab"
+        ? { dom: [], seg: [], ter: ["09:00-12:00", "14:00-19:00"], qua: ["09:00-12:00", "14:00-19:00"], qui: ["09:00-12:00", "14:00-19:00"], sex: ["09:00-12:00", "14:00-19:00"], sab: ["09:00-17:00"] }
+        : diasModo === "seg-sex"
+        ? { dom: [], seg: ["09:00-12:00", "14:00-19:00"], ter: ["09:00-12:00", "14:00-19:00"], qua: ["09:00-12:00", "14:00-19:00"], qui: ["09:00-12:00", "14:00-19:00"], sex: ["09:00-12:00", "14:00-19:00"], sab: [] }
+        : { dom: [], seg: ["09:00-12:00", "14:00-19:00"], ter: ["09:00-12:00", "14:00-19:00"], qua: ["09:00-12:00", "14:00-19:00"], qui: ["09:00-12:00", "14:00-19:00"], sex: ["09:00-12:00", "14:00-19:00"], sab: ["09:00-16:00"] };
+
       const cfg = {
-        nome, slogan: "Monte sua unha antes de chegar", cidade, whatsapp: zap, cor: "#B96C7B",
+        nome, slogan: "Monte sua unha antes de chegar", cidade, whatsapp: zap, cor: "#B86B5E",
         tecnicas,
         agenda: {
-          sinalPercentual: 33, minutosParaPagar: 30, diasAFrente: 30, intervalo: 30, antecedenciaMinutos: 120,
-          horasCancelamento: 24, toleranciaAtraso: 15, regrasExtras: "",
-          horarios: {
-            dom: [], seg: ["09:00-12:00", "14:00-19:00"], ter: ["09:00-12:00", "14:00-19:00"],
-            qua: ["09:00-12:00", "14:00-19:00"], qui: ["09:00-12:00", "14:00-19:00"],
-            sex: ["09:00-12:00", "14:00-19:00"], sab: ["09:00-16:00"]
-          },
+          sinalPercentual: isNaN(sinalPct) ? 33 : sinalPct, minutosParaPagar: 30, diasAFrente: 30, intervalo: 30, antecedenciaMinutos: 120,
+          horasCancelamento: isNaN(prazoHoras) ? 24 : prazoHoras, toleranciaAtraso: 15, regrasExtras: "",
+          horarios: horariosPreset,
           folgas: [],
           pix: { chave: pixChave || ("+" + zap), nome: nome.slice(0, 25), cidade: cidade.split("-")[0].trim().slice(0, 15) }
         }
@@ -251,11 +300,13 @@
 
         const linkCli = `${baseUrl}?salao=${slug}`;
         const linkPainel = `${baseUrl}salao.html?salao=${slug}`;
+        const qrHtml = (window.AGENDA && typeof window.AGENDA.qrSVG === "function") ? `<div class="qr-ok">${window.AGENDA.qrSVG(linkCli)}</div>` : "";
         document.getElementById("box").innerHTML = `
           <div class="ok-box">
             <span class="kicker" style="background:var(--sage-l); color:var(--sage); border-color:#B8DEC7;">Agenda Criada com Sucesso</span>
             <h1>O estúdio <em>${nome}</em> está no ar!</h1>
-            <p class="sub">Salve os dois links abaixo. Você pode mudar horários, preços, Pix e folgas a qualquer momento dentro do seu Painel Ao Vivo.</p>
+            <p class="sub">Regra anti-falta ativa (${cfg.agenda.sinalPercentual}% Pix · cancelamento grátis até ${cfg.agenda.horasCancelamento}h antes). Salve os dois links abaixo:</p>
+            ${qrHtml}
 
             <div class="link-box">
               <b>1. Link para suas clientes (coloque na bio do Instagram)</b>
@@ -267,7 +318,7 @@
             </div>
 
             <div class="link-box">
-              <b>2. Seu Painel Ao Vivo (entre com a senha que você criou)</b>
+              <b>2. Seu Painel Ao Vivo (Clientes, QR Code da Bancada e Ajustes)</b>
               <div class="link-url">${linkPainel}</div>
               <div class="link-btns">
                 <button class="mini-btn fill" onclick="navigator.clipboard.writeText('${linkPainel}'); this.textContent='Copiado!'">Copiar link</button>

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#140F0E">
+  <meta name="theme-color" content="#FFFDFB">
   <meta name="robots" content="noindex">
   <link rel="icon" href="icones/icone-192.png">
   <title>Painel do salão · Agenda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=22">
   <style>
     main { max-width: 820px; }
     .entrar { max-width: 380px; margin: 36px auto; }
@@ -97,11 +97,32 @@
     .topo { display: flex; justify-content: space-between; align-items: center; }
     .ver-app { font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 999px; transition: all .2s; }
     .ver-app:hover { border-color: var(--rose); color: var(--rose-d); }
-    .abas { position: sticky; top: 61px; z-index: 15; display: flex; gap: 6px; background: rgba(245, 240, 234, .92); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); padding: 10px 16px; max-width: 720px; margin: 0 auto; }
+    .abas { position: sticky; top: 61px; z-index: 15; display: flex; gap: 6px; background: rgba(255, 253, 251, .94); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); padding: 10px 16px; max-width: 820px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+    .abas::-webkit-scrollbar { display: none; }
     .abas[hidden] { display: none; }
-    .abas button { flex: 1; border: 0; background: none; padding: 10px 10px; border-radius: 999px; font-weight: 600; font-size: 13.5px; color: var(--ink-2); transition: all .2s; }
-    .abas button.on { background: var(--obsidian); color: #FFF9F5; box-shadow: 0 6px 18px rgba(20, 15, 14, .18); }
-    .abas button[data-aba="sair"] { flex: 0 0 auto; padding: 10px 14px; font-weight: 500; }
+    .abas button { flex: 1; white-space: nowrap; border: 0; background: none; padding: 9px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--ink-2); transition: all .2s; }
+    .abas button.on { background: var(--rose); color: #FFFFFF; box-shadow: 0 6px 18px rgba(184, 107, 94, .26); }
+    .abas button[data-aba="sair"] { flex: 0 0 auto; padding: 9px 14px; font-weight: 500; }
+    /* ---- ABA CLIENTES (CRM) & DIVULGAR QR ---- */
+    .crm-busca { width: 100%; padding: 12px 15px; border: 1.5px solid var(--line); border-radius: 14px; font: inherit; background: #fff; margin-bottom: 12px; }
+    .crm-busca:focus { outline: none; border-color: var(--rose); }
+    .cli-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 15px 16px; margin-bottom: 10px; box-shadow: var(--shadow); display: grid; gap: 8px; }
+    .cli-card.retorno { border-left: 4px solid var(--rose); background: #FFFBF8; }
+    .cli-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .cli-nome { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .cli-meta { font-size: 12.5px; color: var(--ink-2); }
+    .cli-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cli-tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--silk); color: var(--ink-2); border: 1px solid var(--line); }
+    .cli-tag.ret { background: var(--rose-l); color: var(--rose-d); border-color: #E5C7BC; }
+    .qr-box { background: linear-gradient(145deg, #FFFFFF 0%, #FBF5EF 100%); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); margin-bottom: 14px; }
+    .qr-grid { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 620px) { .qr-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+    .qr-svg { width: 180px; height: 180px; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 24px rgba(43,31,27,.07); }
+    .qr-svg svg { width: 100%; height: 100%; display: block; }
+    .msg-pre { background: #fff; border: 1px dashed #DFC6BA; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: var(--ink); white-space: pre-wrap; margin: 10px 0; }
+    .topo-acoes { display: flex; align-items: center; gap: 8px; }
+    .pin-wrap { position: relative; }
+    .pin-olho { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 12px; font-weight: 700; color: var(--rose-d); padding: 6px 8px; }
     .aj { padding-bottom: 90px; }
     .aj-sec { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
     .aj-sec summary { list-style: none; cursor: pointer; padding: 15px 44px 15px 16px; position: relative; }
@@ -154,19 +175,23 @@
 </head>
 <body>
   <header class="topo">
-    <div class="logo"><span class="logo-nome" id="nome"></span><span class="logo-slogan">Painel do salão</span></div>
-    <a class="ver-app" href="./">Ver o app ↗</a>
+    <div class="logo"><span class="logo-nome" id="nome"></span><span class="logo-slogan">Painel Profissional</span></div>
+    <div class="topo-acoes">
+      <a class="ver-app" href="./" target="_blank">Ver agenda ↗</a>
+    </div>
   </header>
   <nav class="abas" id="abas" hidden>
     <button data-aba="aovivo" class="on">● Ao Vivo</button>
     <button data-aba="agenda">Lista</button>
+    <button data-aba="clientes">Clientes</button>
+    <button data-aba="divulgar">Divulgar &amp; QR</button>
     <button data-aba="ajustes">Ajustes</button>
     <button data-aba="sair">Sair</button>
   </nav>
   <main id="app"></main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=21"></script>
-  <script src="carregar.js?v=21" data-scripts="agenda.js?v=21 painel.js?v=21" data-esperar="1"></script>
+  <script src="config.js?v=22"></script>
+  <script src="carregar.js?v=22" data-scripts="agenda.js?v=22 painel.js?v=22" data-esperar="1"></script>
 </body>
 </html>
