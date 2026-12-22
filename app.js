@@ -254,9 +254,10 @@
       const yCorte = plate.top + w * 0.15;
       defs = `<clipPath id="${pid}up"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + yCorte)}"/></clipPath>
         <clipPath id="${pid}up2"><rect x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 20 + plate.top)}"/></clipPath>
-        <filter id="${pid}mf" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="${f2(Math.max(0.55, w * 0.015))}"/></filter>
+        <filter id="${pid}mf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.35"/></filter>
+        <filter id="${pid}ao" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="${f2(Math.max(0.9, w * 0.025))}"/></filter>
         <mask id="${pid}c" maskUnits="userSpaceOnUse" x="${f2(-2 * w)}" y="${f2(-L - 20)}" width="${f2(4 * w)}" height="${f2(L + 2 * w + 20)}">
-          <g ${LEVE ? "" : `filter="url(#${pid}mf)"`}><path d="${plate.d}" fill="#fff"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
+          <g ${LEVE ? "" : `filter="url(#${pid}mf)"`}><path d="${plate.d}" fill="#fff" stroke="#fff" stroke-width="${f2(w * 0.036)}" stroke-linejoin="round"/><path d="${path}" fill="#fff" clip-path="url(#${pid}up)"/></g></mask>`;
       recorte = `mask="url(#${pid}c)"`;
       contorno = `<path d="${path}" fill="none" stroke="rgba(43,24,18,.11)" stroke-width="${f2(Math.max(0.45, w * 0.01))}" clip-path="url(#${pid}up2)"/>`;
     } else {
@@ -361,34 +362,51 @@
         break;
       }
       case "glitter": {
-        const cols = ["#ffffff", mix(n.cor, "#ffffff", 0.55), "#e9d18a", "#c8c8d0"];
-        const qtd = Math.round((w * L) / 9);
-        for (let k = 0; k < qtd; k++)
-          b += `<circle cx="${f2((R() - 0.5) * w)}" cy="${f2(w * 0.4 - R() * (L + w * 0.4))}" r="${f2(0.4 + R() * 1.1)}" fill="${cols[k % 4]}" opacity="${f2(0.5 + R() * 0.5)}"/>`;
+        const cols = ["#ffffff", mix(n.cor, "#ffffff", 0.65), "#f7e6b2", "#fff5fa"];
+        const qtd = Math.round((w * L) / 7);
+        for (let k = 0; k < qtd; k++) {
+          const gx = (R() - 0.5) * w * 0.94, gy = w * 0.34 - R() * (L + w * 0.34);
+          const gr = 0.32 + R() * 0.78;
+          b += `<circle cx="${f2(gx)}" cy="${f2(gy)}" r="${f2(gr)}" fill="${cols[k % 4]}" opacity="${f2(0.45 + R() * 0.55)}"/>`;
+          if (k % 14 === 0) {
+            const s = gr * 2.4;
+            b += `<path d="M ${f2(gx)} ${f2(gy - s)} L ${f2(gx + s * 0.25)} ${f2(gy - s * 0.25)} L ${f2(gx + s)} ${f2(gy)} L ${f2(gx + s * 0.25)} ${f2(gy + s * 0.25)} L ${f2(gx)} ${f2(gy + s)} L ${f2(gx - s * 0.25)} ${f2(gy + s * 0.25)} L ${f2(gx - s)} ${f2(gy)} L ${f2(gx - s * 0.25)} ${f2(gy - s * 0.25)} Z" fill="#fff" opacity=".88"/>`;
+          }
+        }
         break;
       }
     }
-    // efeito 3D fotorrealista: curvatura C-curve + brilho ambiente lateral + sombra orgânica da cutícula + reflexo ring-light
-    b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#volume)" opacity="${n.acabamento === "matte" ? 0.72 : 0.96}"/>`;
-    b += `<ellipse cx="0" cy="${f2(-bed * 0.58)}" rx="${f2(w * 0.44)}" ry="${f2(bed * 0.58)}" fill="url(#apex)" opacity="${n.acabamento === "matte" ? 0.35 : 0.85}"/>`;
-    // sombra suave de encaixe na bolsa da cutícula (ambient occlusion)
-    defs += `<linearGradient id="${pid}cut" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.44)}" x2="0" y2="${f2(-w * 0.28)}">
-      <stop offset="0" stop-color="#260f08" stop-opacity="${plate ? 0.34 : 0.42}"/><stop offset=".45" stop-color="#260f08" stop-opacity="${plate ? 0.12 : 0.18}"/>
-      <stop offset="1" stop-color="#260f08" stop-opacity="0"/></linearGradient>`;
-    b += `<rect x="${f2(-w)}" y="${f2(-w * 0.28)}" width="${f2(w * 2)}" height="${f2(w * 0.78)}" fill="url(#${pid}cut)"/>`;
-    // reflexo curvo de ring-light / top coat espelhado (sem retângulos artificiais!)
+    // efeito 3D fotorrealista: curvatura C-curve casada com a cor (sem sujar cores claras de marrom!)
+    const clara = luzClara(n);
+    const sombra = mix(base, clara ? "#7a533e" : "#0e0306", clara ? 0.26 : 0.44);
+    const volOp = n.acabamento === "matte" ? 0.28 : 0.38;
+    defs += `<linearGradient id="${pid}vol" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${sombra}" stop-opacity="${f2(volOp)}"/><stop offset=".13" stop-color="${sombra}" stop-opacity="${f2(volOp * 0.28)}"/>
+      <stop offset=".30" stop-color="#000" stop-opacity="0"/><stop offset=".50" stop-color="#fff" stop-opacity="${n.acabamento === "matte" ? 0.06 : 0.11}"/>
+      <stop offset=".74" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="${sombra}" stop-opacity="${f2(volOp * 0.30)}"/>
+      <stop offset="1" stop-color="${sombra}" stop-opacity="${f2(volOp * 1.05)}"/></linearGradient>`;
+    b += `<rect x="${f2(-w / 2)}" y="${Y}" width="${f2(w)}" height="${H}" fill="url(#${pid}vol)"/>`;
+    b += `<ellipse cx="0" cy="${f2(-bed * 0.56)}" rx="${f2(w * 0.44)}" ry="${f2(bed * 0.58)}" fill="url(#apex)" opacity="${n.acabamento === "matte" ? 0.3 : 0.85}"/>`;
+    // sombra limpa de cuticulagem russa seguindo o contorno anatômico exato da placa
+    const cutOp = clara ? (plate ? 0.14 : 0.18) : (plate ? 0.24 : 0.30);
+    defs += `<linearGradient id="${pid}cut" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(w * 0.44)}" x2="0" y2="${f2(-w * 0.22)}">
+      <stop offset="0" stop-color="${sombra}" stop-opacity="${cutOp}"/><stop offset=".45" stop-color="${sombra}" stop-opacity="${f2(cutOp * 0.30)}"/>
+      <stop offset="1" stop-color="${sombra}" stop-opacity="0"/></linearGradient>`;
+    b += `<rect x="${f2(-w)}" y="${f2(-w * 0.22)}" width="${f2(w * 2)}" height="${f2(w * 0.72)}" fill="url(#${pid}cut)"/>`;
+    if (plate && !LEVE)
+      b += `<path d="${plate.d}" fill="none" stroke="${sombra}" stroke-width="${f2(w * 0.085)}" opacity="${clara ? 0.12 : 0.22}" filter="url(#${pid}ao)"/>`;
+    // reflexo duplo de ring-light / top coat espelhado (efeito vidro molhado igual foto real)
     if (n.acabamento !== "matte") {
-      const spOp = (n.acabamento === "cromado" || n.acabamento === "olho_de_gato") ? 0.96 : 0.88;
-      // crescente curvo acompanhando o ápice esquerdo da lâmina
-      const c1 = `M ${f2(-w * 0.17)} ${f2(-L * 0.86)} Q ${f2(-w * 0.31)} ${f2(-L * 0.44)} ${f2(-w * 0.18)} ${f2(-L * 0.08)} Q ${f2(-w * 0.24)} ${f2(-L * 0.44)} ${f2(-w * 0.11)} ${f2(-L * 0.84)} Z`;
-      // faixa suave difusa de softbox ao lado do reflexo principal
-      const c2 = `M ${f2(-w * 0.12)} ${f2(-L * 0.90)} Q ${f2(-w * 0.36)} ${f2(-L * 0.46)} ${f2(-w * 0.22)} ${f2(-L * 0.04)} Q ${f2(-w * 0.02)} ${f2(-L * 0.45)} ${f2(w * 0.04)} ${f2(-L * 0.88)} Z`;
-      // micro-brilho secundário (ponto de luz no ombro direito)
-      const c3 = `M ${f2(w * 0.16)} ${f2(-L * 0.82)} Q ${f2(w * 0.26)} ${f2(-L * 0.66)} ${f2(w * 0.20)} ${f2(-L * 0.48)} Q ${f2(w * 0.20)} ${f2(-L * 0.66)} ${f2(w * 0.13)} ${f2(-L * 0.80)} Z`;
+      const spOp = (n.acabamento === "cromado" || n.acabamento === "olho_de_gato") ? 0.96 : 0.92;
+      const c1 = `M ${f2(-w * 0.18)} ${f2(-L * 0.87)} Q ${f2(-w * 0.32)} ${f2(-L * 0.44)} ${f2(-w * 0.18)} ${f2(-L * 0.08)} Q ${f2(-w * 0.24)} ${f2(-L * 0.44)} ${f2(-w * 0.11)} ${f2(-L * 0.85)} Z`;
+      const c1b = `M ${f2(-w * 0.06)} ${f2(-L * 0.82)} Q ${f2(-w * 0.15)} ${f2(-L * 0.45)} ${f2(-w * 0.07)} ${f2(-L * 0.16)} Q ${f2(-w * 0.11)} ${f2(-L * 0.45)} ${f2(-w * 0.02)} ${f2(-L * 0.80)} Z`;
+      const c2 = `M ${f2(-w * 0.10)} ${f2(-L * 0.90)} Q ${f2(-w * 0.36)} ${f2(-L * 0.46)} ${f2(-w * 0.22)} ${f2(-L * 0.04)} Q ${f2(0)} ${f2(-L * 0.45)} ${f2(w * 0.06)} ${f2(-L * 0.88)} Z`;
+      const c3 = `M ${f2(w * 0.16)} ${f2(-L * 0.82)} Q ${f2(w * 0.26)} ${f2(-L * 0.65)} ${f2(w * 0.19)} ${f2(-L * 0.46)} Q ${f2(w * 0.19)} ${f2(-L * 0.65)} ${f2(w * 0.13)} ${f2(-L * 0.80)} Z`;
       (LUZ_FORA || { push: t => (b += t) }).push(`<g class="luz" data-w="${f2(w)}">`
-        + `<path d="${c2}" fill="url(#softSheen)" opacity=".55"/>`
+        + `<path d="${c2}" fill="url(#softSheen)" opacity=".48"/>`
         + `<path d="${c1}" fill="url(#ringSpec)" opacity="${spOp}"/>`
-        + `<path d="${c3}" fill="url(#ringSpec)" opacity=".46"/></g>`);
+        + `<path d="${c1b}" fill="url(#ringSpec)" opacity="${f2(spOp * 0.62)}"/>`
+        + `<path d="${c3}" fill="url(#ringSpec)" opacity=".45"/></g>`);
     }
     // brilho sutil na borda livre (espessura do top coat sem contornar demais cores escuras)
     defs += `<linearGradient id="${pid}edge" gradientUnits="userSpaceOnUse" x1="0" y1="${f2(-bed)}" x2="0" y2="${f2(-L)}">
@@ -478,7 +496,7 @@
         ${opt.leve ? "" : `<path d="${nail.path}" fill="#24110b" opacity=".22" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.06)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
         ${nail.body}
         ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.05 : 0.07}"/></g>`}
-        ${opt.leve ? "" : `<path d="M ${f2(-w * 0.48)} ${f2(w * 0.01)} C ${f2(-w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.48)} ${f2(w * 0.01)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * (plate ? 0.032 : 0.04))}" stroke-linecap="round" opacity="${plate ? ".45" : ".60"}" filter="url(#${pid}sf)"/>`}
+        ${plate || opt.leve ? "" : `<path d="M ${f2(-w * 0.48)} ${f2(w * 0.01)} C ${f2(-w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.48)} ${f2(w * 0.01)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * 0.04)}" stroke-linecap="round" opacity=".60" filter="url(#${pid}sf)"/>`}
         ${sel ? `<path d="${nail.path}" fill="none" stroke="#fff" stroke-width="${f2(w * 0.05)}" stroke-dasharray="${f2(w * 0.12)} ${f2(w * 0.07)}" transform="scale(1.12)"/>` : ""}
       </g>`;
     });
@@ -496,7 +514,7 @@
     if (!opt.luzFora) return svg;
     // palco: foto pesada parada + camada de luz leve por cima (só ela redesenha ao mexer)
     const [, , vw, vh] = vb.split(" ").map(Number);
-    return `<div class="palco" style="--ar:${f2(vw / vh)}">${svg}<svg class="camada-luz" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${luzes}</svg></div>`;
+    return `<div class="palco" data-vb="${vb}" style="--ar:${f2(vw / vh)}">${svg}<svg class="camada-luz" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${luzes}</svg></div>`;
   }
 
   function maoSVG(s, opt = {}) {
@@ -533,8 +551,26 @@
     return `<svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" ${opt.attrs || ""}>${extra}<defs>${defs}</defs>${body}</svg>`;
   }
 
-  // miniatura de uma unha só (para os botões de opção)
+  // miniatura macro real em um dedo de verdade (para os botões de formato, comprimento, acabamento e decoração)
   function miniUnha(n, shape, compF, pid, fixF) {
+    if (MAOS.length) {
+      const m = maoAtual(st) || MAOS[0];
+      const u = m.unhas[2], plate = placa(u), w = plate ? Math.max(u.w, plate.larg) : u.w;
+      const minL = plate ? Math.abs(plate.top) + w * 0.24 : u.b + w * 0.15;
+      const L = Math.max(minL, u.b + w * (0.15 + (compF - 1.15) * 1.1));
+      const Lv = Math.max(minL, u.b + w * (0.15 + ((fixF || compF) - 1.15) * 1.1));
+      const nail = nailSVG(n, shape, w, L, pid, u.b, plate, false);
+      const sd = f2(w * 0.075);
+      const defs = `<filter id="${pid}sh" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="${sd}"/></filter>${nail.defs}`;
+      const vw = w * 2.55, vh = Math.max(Lv + w * 1.45, w * 3.15);
+      const vx = u.x - vw / 2, vy = u.y - Lv - w * 0.32;
+      return `<div class="mini-wrap"><svg class="mini-foto" viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>
+        <image href="${m.foto}" x="0" y="0" width="${m.largura}" height="${m.altura}"/>
+        <g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})">
+          <path d="${nail.path}" fill="#24110b" opacity=".20" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.06)})" ${plate ? `clip-path="url(#${pid}up2)"` : ""}/>
+          ${nail.body}
+        </g></svg></div>`;
+    }
     const w = 30, L = w * compF, Lv = w * (fixF || compF);
     const nail = nailSVG(n, shape, w, L, pid);
     const vbH = Lv + w * 0.55 + 8;
@@ -847,7 +883,16 @@
     const mostraDedos = st.passo === 3 || st.passo === 4;
     app.innerHTML = `<div class="montador">
       <div class="previa-box">
-        <div class="previa" id="previa"></div>
+        <div class="previa-wrap">
+          <div class="previa" id="previa"></div>
+          <div class="zoom-bar" id="zoom-bar" aria-label="Zoom e visualização 3D">
+            <button type="button" class="zm-btn ${zm === 1 ? "on" : ""}" data-zm="1">1×</button>
+            <button type="button" class="zm-btn ${zm === 2 ? "on" : ""}" data-zm="2">2×</button>
+            <button type="button" class="zm-btn ${zm === 3 ? "on" : ""}" data-zm="3">3× Close</button>
+            <button type="button" class="zm-btn ${tilt3d ? "on" : ""}" id="btn-3d" title="Inclinação 3D com reflexo">3D</button>
+          </div>
+          <span class="zoom-dica" id="zoom-dica">Arraste para ver cada unha de perto</span>
+        </div>
         <div id="dedos-box"></div>
         <div class="pele-row">${MAOS.length
           ? `Tom de pele: ${MAOS.map((m, i) => `<button class="pele ${maoAtual(st) === m ? "on" : ""}" style="background:${m.pele || "#e8b896"}" data-mao="${i}" aria-label="tom de pele"></button>`).join("")}
@@ -869,6 +914,7 @@
     });
     $$("[data-refazer-minha]", app).forEach(b => b.onclick = () => abrirMinhaMao(true));
     ligarLuz();
+    ligarZoom();
     $$("[data-passo]", app).forEach(b => b.onclick = () => { st.passo = +b.dataset.passo; atualizar(true); });
     bindDedos();
     renderPainel();
@@ -1136,42 +1182,133 @@
     el.innerHTML = maoSVG(st, { pid: "pv", interativo: st.passo === 3 || st.passo === 4, luzFora: true });
     el.style.background = MAOS.length ? (maoAtual(st).fundo || "") : "";
     if (st.passo === 3 || st.passo === 4)
-      $$(".dedo", el).forEach(g => g.onclick = () => selecionarDedo(+g.dataset.i));
+      $$(".dedo", el).forEach(g => g.onclick = () => { if (!arrastouZoom) selecionarDedo(+g.dataset.i); });
     aplicarLuz();
+    aplicarZoom();
   }
 
-  // ---------- luz em movimento (efeito 3D) ----------
-  let lx = 0, alvo = 0, rafLuz = 0, sensorPedido = false, balancou = false;
+  // ---------- luz em movimento + zoom macro vetorial (viewBox nítido) + inclinação 3D ----------
+  let lx = 0, ly = 0, alvo = 0, alvoY = 0, rafLuz = 0, sensorPedido = false, balancou = false;
+  let zm = 1, focoX = null, focoY = null, tilt3d = true, arrastouZoom = false;
+  function baseVB() {
+    const palco = $("#previa .palco");
+    if (!palco || !palco.dataset.vb) return null;
+    return palco.dataset.vb.split(" ").map(Number);
+  }
+  function alvoDedo(idx) {
+    const m = MAOS.length ? maoAtual(st) : null;
+    if (!m || !m.unhas) return null;
+    const u = m.unhas[idx != null ? idx : 2];
+    const comp = byId(COMPRIMENTOS, st.comprimento) || COMPRIMENTOS[1];
+    const L = u.b + u.w * (0.15 + (comp.f - 1.15) * 1.1);
+    return { x: u.x, y: u.y - L * 0.42 };
+  }
+  function aplicarZoom() {
+    const palco = $("#previa .palco");
+    const box = $("#previa");
+    const vb = baseVB();
+    if (palco && vb) {
+      const [bx, by, bw, bh] = vb;
+      const nw = bw / zm, nh = bh / zm;
+      if (zm <= 1.02) {
+        focoX = bx + bw / 2; focoY = by + bh / 2;
+      } else {
+        if (focoX == null || focoY == null) {
+          const p = alvoDedo(st.sel.length === 1 ? st.sel[0] : 2);
+          focoX = p ? p.x : bx + bw / 2;
+          focoY = p ? p.y : by + bh * 0.28;
+        }
+        focoX = Math.max(bx + nw / 2, Math.min(bx + bw - nw / 2, focoX));
+        focoY = Math.max(by + nh / 2, Math.min(by + bh - nh / 2, focoY));
+      }
+      const curVB = `${f2(focoX - nw / 2)} ${f2(focoY - nh / 2)} ${f2(nw)} ${f2(nh)}`;
+      $$("svg", palco).forEach(s => s.setAttribute("viewBox", curVB));
+      const rx = tilt3d ? f2(-ly * (zm > 1 ? 3 : 6.5)) : 0;
+      const ry = tilt3d ? f2(lx * (zm > 1 ? 4 : 8.5)) : 0;
+      palco.style.transform = tilt3d ? `perspective(950px) rotateX(${rx}deg) rotateY(${ry}deg)` : "none";
+    }
+    if (box) box.classList.toggle("zoomed", zm > 1.05);
+    const dica = $("#zoom-dica"); if (dica) dica.classList.toggle("on", zm > 1.05);
+    $$("#zoom-bar [data-zm]").forEach(b => b.classList.toggle("on", Math.abs(+b.dataset.zm - zm) < 0.25));
+    const b3 = $("#btn-3d"); if (b3) b3.classList.toggle("on", tilt3d);
+  }
+  function definirZoom(novo, focarUnhas) {
+    zm = Math.max(1, Math.min(3.5, novo));
+    if (zm <= 1.02) { zm = 1; focoX = null; focoY = null; }
+    else if (focarUnhas) {
+      const p = alvoDedo(st.sel.length === 1 ? st.sel[0] : 2);
+      if (p) { focoX = p.x; focoY = p.y; }
+    }
+    aplicarZoom();
+  }
+  function ligarZoom() {
+    const el = $("#previa"); if (!el) return;
+    $$("#zoom-bar [data-zm]").forEach(b => b.onclick = () => {
+      const v = +b.dataset.zm;
+      definirZoom(v, v > 1);
+    });
+    const b3 = $("#btn-3d"); if (b3) b3.onclick = () => { tilt3d = !tilt3d; aplicarZoom(); };
+    el.onwheel = e => {
+      if (!e.ctrlKey && zm <= 1 && e.deltaY > 0) return;
+      e.preventDefault();
+      const passo = e.deltaY < 0 ? 0.35 : -0.35;
+      const era1 = zm <= 1.02 && passo > 0;
+      definirZoom(zm + passo, era1);
+    };
+    let arr = false, sx = 0, sy = 0, sfx = 0, sfy = 0;
+    el.addEventListener("pointerdown", e => {
+      arrastouZoom = false;
+      if (zm <= 1.02) return;
+      arr = true; sx = e.clientX; sy = e.clientY; sfx = focoX || 0; sfy = focoY || 0;
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    el.addEventListener("pointermove", e => {
+      const r = el.getBoundingClientRect();
+      moverLuz(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+      if (!arr) return;
+      const vb = baseVB(); if (!vb) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) > 5) arrastouZoom = true;
+      focoX = sfx - (dx / r.width) * (vb[2] / zm);
+      focoY = sfy - (dy / r.height) * (vb[3] / zm);
+      aplicarZoom();
+    });
+    el.addEventListener("pointerup", () => { arr = false; setTimeout(() => (arrastouZoom = false), 40); });
+    el.addEventListener("pointercancel", () => { arr = false; });
+    el.addEventListener("pointerleave", () => { moverLuz(0, 0); });
+  }
   function aplicarLuz() {
     $$("#previa .luz").forEach(g => g.setAttribute("transform", `translate(${f2(lx * g.dataset.w * 0.18)} 0)`));
     const t = `translate(${f2(lx * 0.35)} 0)`;
     $$("#shared-defs #chrome, #shared-defs #holo").forEach(gr => gr.setAttribute("gradientTransform", t));
     $$('#previa linearGradient[id$="cat"], #previa radialGradient[id$="cat"]').forEach(gr => gr.setAttribute("gradientTransform", `translate(${f2(lx * 0.22)} 0)`));
+    aplicarZoom();
   }
-  function moverLuz(v) {
-    alvo = Math.max(-1, Math.min(1, v));
+  function moverLuz(vx, vy) {
+    alvo = Math.max(-1, Math.min(1, vx));
+    if (vy != null) alvoY = Math.max(-1, Math.min(1, vy));
     if (rafLuz) return;
     const passo = () => {
       lx += (alvo - lx) * 0.18;
+      ly += (alvoY - ly) * 0.18;
       aplicarLuz();
-      rafLuz = Math.abs(alvo - lx) > 0.005 ? requestAnimationFrame(passo) : 0;
+      rafLuz = (Math.abs(alvo - lx) > 0.005 || Math.abs(alvoY - ly) > 0.005) ? requestAnimationFrame(passo) : 0;
     };
     rafLuz = requestAnimationFrame(passo);
   }
   function ligarLuz() {
     const el = $("#previa"); if (!el) return;
-    el.onpointermove = e => { const r = el.getBoundingClientRect(); moverLuz(((e.clientX - r.left) / r.width) * 2 - 1); };
     el.onpointerdown = () => {
       if (sensorPedido) return; sensorPedido = true;
       const D = window.DeviceOrientationEvent;
       if (D && typeof D.requestPermission === "function") D.requestPermission().catch(() => {});
     };
-    if (!balancou) { // balança a luz uma vez para a cliente perceber o efeito
+    if (!balancou) { // balança a luz uma vez para a cliente perceber o efeito 3D
       balancou = true;
       const t0 = performance.now();
       const anima = now => {
         const k = (now - t0) / 1800;
-        if (k >= 1 || !$("#previa")) { moverLuz(0); return; }
+        if (k >= 1 || !$("#previa")) { moverLuz(0, 0); return; }
         lx = alvo = Math.sin(k * Math.PI * 2) * 0.8; aplicarLuz();
         requestAnimationFrame(anima);
       };
@@ -1191,8 +1328,12 @@
   }
   function bindDedos() {
     $$("[data-dedo]", app).forEach(b => b.onclick = () => {
-      if (b.dataset.dedo === "todas") st.sel = [0, 1, 2, 3, 4];
-      else selecionarDedo(+b.dataset.dedo, true);
+      if (b.dataset.dedo === "todas") { st.sel = [0, 1, 2, 3, 4]; if (zm > 1) { const p = alvoDedo(2); if (p) { focoX = p.x; focoY = p.y; } } }
+      else {
+        const idx = +b.dataset.dedo;
+        selecionarDedo(idx, true);
+        if (zm > 1) { const p = alvoDedo(st.sel.length === 1 ? st.sel[0] : idx); if (p) { focoX = p.x; focoY = p.y; } }
+      }
       atualizar();
     });
   }
