@@ -30,9 +30,9 @@ Este app é o **Produto Estrela (R\$ 97,00 — Checkout Kiwify `https://pay.kiwi
 ## 3. Identidade Visual & Melhorias Implementadas (`v23`)
 
 - **Paleta Seda Nude & Terracota Rosé:** `#FFFDFB`, `#FBF5EF`, `#F6E9E2`, `#E9D6C8`, tinta `#2B1F1B`, acento `#B86B5E` / `#9B5246`. Sem blocos pretos/escuros pesados, sem emojis amadores.
-- **Fotorrealismo das Unhas (`v23`):**
+- **Fotorrealismo das Unhas (`v24`):**
   - `insp\hero_unha.jpg` + `insp\01_francesinha.jpg` até `insp\08_cateye.jpg` → fotos reais de alta definição do estúdio da Thayla na Home e nos 8 cards de inspiração (clicar em qualquer card abre o provador interativo já carregado com aquele estilo).
-  - `app.js` (`sharedDefs`, `nailPath`, `nailSVG`, `maoFotoSVG`) → shader 3D fotorrealista atualizado: formatos anatômicos suaves (especialmente `stiletto`, `bailarina` e `amendoado` sem pontas artificiais), curvatura C-curve profunda, sombra de encaixe na cutícula (ambient occlusion) com borda de pele suavizada, reflexo curvo de ring-light que acompanha o mouse/giroscópio (sem retângulos brancos chapados), matte aveludado real, cromado perolado e Olho de Gato magnético em camadas.
+  - `app.js` (`sharedDefs`, `nailPath`, `nailSVG`, `maoFotoSVG`) → shader 3D fotorrealista atualizado: formatos anatômicos contínuos sem degrau na placa natural (`yBase` alinhado a `plate.top`), ajuste em perspectiva 3/4 no polegar para nunca sair para fora do dedo, curvatura C-curve profunda, sombra de encaixe na cutícula (ambient occlusion) com borda de pele suavizada, reflexo curvo de ring-light que acompanha o mouse/giroscópio, sem linha horizontal vazando em cores claras, matte aveludado real, cromado perolado e Olho de Gato magnético em camadas.
   - `.previa-box` convertido do antigo fundo escuro para palco luminoso **Seda Nude**.
   - Sempre lembrar de incrementar o `?v=XX` em `index.html`, `salao.html`, `criar.html` e `VERSAO` em `sw.js` após alterações de JS/CSS.
 

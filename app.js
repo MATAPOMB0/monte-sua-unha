@@ -198,28 +198,36 @@
     </radialGradient>`;
   }
 
-  function nailPath(shape, w, L) {
+  function nailPath(shape, w, L, plateTop, thumb) {
     const h = w / 2, c = w * 0.42;
     let d = `M ${f2(-h)} 0 C ${f2(-h)} ${f2(c)} ${f2(h)} ${f2(c)} ${f2(h)} 0 `;
     const P = (...v) => v.map(f2).join(" ");
+    // nunca afina abaixo das laterais reais da placa da foto (evita degrau e sobra no polegar)
+    const yBase = plateTop ? Math.min(-L * 0.42, plateTop + w * 0.14) : -L * 0.42;
+    const tx = thumb ? -w * 0.025 : 0; // polegar em 3/4: ponta acompanha o eixo do dedo sem sair para fora
+    const tipH = L + yBase; // altura livre acima das laterais
     switch (shape) {
       case "quadrado": case "squoval": {
-        const k = w * (shape === "quadrado" ? 0.08 : 0.26), ht = h * 0.96;
-        d += `L ${P(ht, -L + k)} Q ${P(ht, -L, ht - k, -L)} L ${P(-ht + k, -L)} Q ${P(-ht, -L, -ht, -L + k)}`; break;
+        const k = w * (shape === "quadrado" ? 0.08 : 0.26), ht = h * (thumb ? 0.92 : 0.96);
+        d += `L ${P(ht + tx, -L + k)} Q ${P(ht + tx, -L, ht + tx - k, -L)} L ${P(-ht + tx + k, -L)} Q ${P(-ht + tx, -L, -ht + tx, -L + k)}`; break;
       }
-      case "redondo": d += `L ${P(h * 0.98, -L + h)} A ${P(h * 0.98, h)} 0 0 0 ${P(-h * 0.98, -L + h)}`; break;
-      case "oval": d += `L ${P(h * 0.97, -L * 0.46)} C ${P(h * 0.95, -L * 0.85, w * 0.30, -L, 0, -L)} C ${P(-w * 0.30, -L, -h * 0.95, -L * 0.85, -h * 0.97, -L * 0.46)}`; break;
+      case "redondo": {
+        const rr = Math.min(h * 0.98, Math.max(h * 0.55, tipH));
+        d += `L ${P(h * 0.98, -L + rr)} A ${P(h * 0.98, rr)} 0 0 0 ${P(-h * 0.98, -L + rr)}`; break;
+      }
+      case "oval":
+        d += `L ${P(h * 0.98, yBase)} C ${P(h * 0.96, yBase - tipH * 0.62, tx + w * 0.30, -L, tx, -L)} C ${P(tx - w * 0.30, -L, -h * 0.96, yBase - tipH * 0.62, -h * 0.98, yBase)}`; break;
       case "stiletto": {
         const tip = w * 0.055;
-        d += `L ${P(h, -L * 0.38)} C ${P(h, -L * 0.64, w * 0.16, -L * 0.93, tip, -L * 0.985)} Q ${P(0, -L, -tip, -L * 0.985)} C ${P(-w * 0.16, -L * 0.93, -h, -L * 0.64, -h, -L * 0.38)}`; break;
+        d += `L ${P(h, yBase)} C ${P(h * 0.96, yBase - tipH * 0.42, tx + w * 0.16, -L * 0.95, tx + tip, -L * 0.985)} Q ${P(tx, -L, tx - tip, -L * 0.985)} C ${P(tx - w * 0.16, -L * 0.95, -h * 0.96, yBase - tipH * 0.42, -h, yBase)}`; break;
       }
       case "bailarina": {
         const t = w * 0.25, k = w * 0.075;
-        d += `L ${P(h, -L * 0.40)} L ${P(t + k * 0.4, -L + k)} Q ${P(t, -L, t - k, -L)} L ${P(-t + k, -L)} Q ${P(-t, -L, -t - k * 0.4, -L + k)} L ${P(-h, -L * 0.40)}`; break;
+        d += `L ${P(h, yBase)} L ${P(tx + t + k * 0.4, -L + k)} Q ${P(tx + t, -L, tx + t - k, -L)} L ${P(tx - t + k, -L)} Q ${P(tx - t, -L, tx - t - k * 0.4, -L + k)} L ${P(-h, yBase)}`; break;
       }
-      case "batom": d += `L ${P(h, -L * 0.72)} L ${P(-h + w * 0.08, -L + w * 0.03)} Q ${P(-h, -L, -h, -L + w * 0.12)}`; break;
+      case "batom": d += `L ${P(h, Math.min(-L * 0.72, yBase))} L ${P(-h + w * 0.08, -L + w * 0.03)} Q ${P(-h, -L, -h, -L + w * 0.12)}`; break;
       default: // amendoado
-        d += `L ${P(h, -L * 0.42)} C ${P(h, -L * 0.75, w * 0.19, -L, 0, -L)} C ${P(-w * 0.19, -L, -h, -L * 0.75, -h, -L * 0.42)}`;
+        d += `L ${P(h, yBase)} C ${P(h * 0.96, yBase - tipH * 0.56, tx + w * 0.20, -L, tx, -L)} C ${P(tx - w * 0.20, -L, -h * 0.96, yBase - tipH * 0.56, -h, yBase)}`;
     }
     return d + " Z";
   }
@@ -235,9 +243,9 @@
   // plate (opcional): contorno real da unha na foto -> base/cutícula perfeitas
   let LUZ_FORA = null;  // quando é uma lista, o reflexo vai para uma camada leve separada
   let LEVE = false;     // miniaturas: sem desfoque/sombra (muito mais rápido)
-  function nailSVG(n, shape, w, L, pid, bedOv, plate) {
+  function nailSVG(n, shape, w, L, pid, bedOv, plate, thumb) {
     const bed = bedOv ? Math.min(bedOv, L * 0.85) : Math.min(w, L * 0.72);
-    const path = nailPath(shape, w, L);
+    const path = nailPath(shape, w, L, plate ? plate.top : 0, thumb);
     const R = rng(pid + n.design + n.acabamento);
     const X = f2(-w), Y = f2(-L - 6), W = f2(w * 2), H = f2(L + w + 12);
     let defs, recorte, contorno;
@@ -454,11 +462,12 @@
     LEVE = !!opt.leve;
     [4, 3, 2, 1, 0].forEach(i => {
       const u = m.unhas[i], pl0 = placa(u), w = pl0 ? Math.max(u.w, pl0.larg) : u.w;
-      // comprimento: curto = pouco além da ponta natural; cresce a partir do leito (b)
-      const L = u.b + w * (0.15 + (comp.f - 1.15) * 1.1);
       const plate = placa(u);
+      // comprimento: curto = pouco além da ponta natural; garante cobertura total da borda natural (inclusive no polegar)
+      const minL = plate ? Math.abs(plate.top) + w * (i === 0 ? 0.36 : 0.24) : u.b + w * 0.15;
+      const L = Math.max(minL, u.b + w * (0.15 + (comp.f - 1.15) * 1.1));
       if (opt.luzFora) LUZ_FORA = [];
-      const nail = nailSVG(s.unhas[i], s.formato, w, L, pid + i, u.b, plate);
+      const nail = nailSVG(s.unhas[i], s.formato, w, L, pid + i, u.b, plate, i === 0);
       if (LUZ_FORA) {
         if (LUZ_FORA.length) luzes += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})"><clipPath id="${pid}${i}lz"><path d="${nail.path}"/></clipPath><g clip-path="url(#${pid}${i}lz)">${LUZ_FORA.join("")}</g></g>`;
         LUZ_FORA = null;
@@ -466,9 +475,9 @@
       defs += nail.defs;
       const sel = opt.interativo && s.sel.includes(i) && s.sel.length < 5;
       body += `<g transform="translate(${f2(u.x)} ${f2(u.y)}) rotate(${f2(u.a)})" class="dedo" data-i="${i}">
-        ${opt.leve ? "" : `<path d="${nail.path}" fill="#24110b" opacity=".24" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.07)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
+        ${opt.leve ? "" : `<path d="${nail.path}" fill="#24110b" opacity=".22" filter="url(#${pid}sh)" transform="translate(${f2(w * 0.04)} ${f2(w * 0.06)})" ${plate ? `clip-path="url(#${pid}${i}up2)"` : ""}/>`}
         ${nail.body}
-        ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.17 : 0.10}"/></g>`}
+        ${opt.leve ? "" : `<g ${nail.recorte}><image href="${href}" width="${m.largura}" height="${m.altura}" transform="rotate(${f2(-u.a)}) translate(${f2(-u.x)} ${f2(-u.y)})" style="mix-blend-mode:multiply" opacity="${luzClara(s.unhas[i]) ? 0.05 : 0.07}"/></g>`}
         ${opt.leve ? "" : `<path d="M ${f2(-w * 0.48)} ${f2(w * 0.01)} C ${f2(-w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.46)} ${f2(w * 0.44)} ${f2(w * 0.48)} ${f2(w * 0.01)}" fill="none" stroke="${m.pele}" stroke-width="${f2(w * (plate ? 0.032 : 0.04))}" stroke-linecap="round" opacity="${plate ? ".45" : ".60"}" filter="url(#${pid}sf)"/>`}
         ${sel ? `<path d="${nail.path}" fill="none" stroke="#fff" stroke-width="${f2(w * 0.05)}" stroke-dasharray="${f2(w * 0.12)} ${f2(w * 0.07)}" transform="scale(1.12)"/>` : ""}
       </g>`;
